@@ -1,0 +1,31 @@
+<section class="account-section" id="two-factor">
+  <h2>Two-step verification</h2>
+  <% if user.two_factor_enabled? %>
+    <p class="page-intro">
+      <span class="status-chip status-completed">On</span>
+      Signing in with your password also asks for a code from your authenticator app.
+      You have <%= pluralize(user.recovery_codes_remaining, "recovery code") %> left.
+    </p>
+    <div class="form-card">
+      <%= form_with url: account_recovery_codes_path, method: :post do |f| %>
+        <div class="form-field">
+          <%= f.label :code, "Current code", for: "recovery_code_confirm" %>
+          <%= f.text_field :code, id: "recovery_code_confirm", autocomplete: "one-time-code", inputmode: "numeric", required: true, class: "code-input" %>
+          <small>Enter a code from your app to get new recovery codes (the old ones stop working) or to turn this off.</small>
+        </div>
+        <div class="form-actions">
+          <%= f.submit "New recovery codes", class: "btn" %>
+          <%= button_tag "Turn off", type: "submit", class: "btn btn-danger", formaction: account_two_factor_path,
+                         name: "_method", value: "delete", data: { turbo_confirm: "Turn off two-step verification?" } %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <p class="page-intro">
+      <span class="status-chip status-undone">Off</span>
+      Adds a 6-digit code from an app like 1Password, Google Authenticator or your phone's password manager
+      whenever you sign in with a password. (Passkey sign-ins don't need it.)
+    </p>
+    <%= link_to "Turn on two-step verification", new_account_two_factor_path, class: "btn btn-primary" %>
+  <% end %>
+</section>

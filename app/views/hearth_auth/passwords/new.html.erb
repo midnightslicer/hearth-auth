@@ -1,0 +1,23 @@
+<h1><%= t("hearth_auth.passwords.forgot_title") %></h1>
+<% if HearthAuth.email_enabled? %>
+  <p class="page-intro"><%= t("hearth_auth.passwords.forgot_intro") %></p>
+<% else %>
+  <p class="page-intro"><%= t("hearth_auth.passwords.forgot_no_email") %></p>
+<% end %>
+
+<div class="form-card">
+  <%= form_for(resource, as: resource_name, url: password_path(resource_name), html: { method: :post }) do |f| %>
+    <%= render "hearth_auth/shared/error_messages", resource: resource %>
+
+    <div class="form-field">
+      <%= f.label :email %>
+      <%= f.email_field :email, autofocus: true, autocomplete: "email" %>
+    </div>
+
+    <div class="form-actions">
+      <%= f.submit t("hearth_auth.passwords.send_instructions"), class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <%= render "hearth_auth/shared/links" %>
+</div>

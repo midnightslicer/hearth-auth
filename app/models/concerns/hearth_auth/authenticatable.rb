@@ -1,0 +1,168 @@
+module HearthAuth
+  # Everything sign-in needs on your User model:
+  #
+  #   class User < ApplicationRecord
+  #     include HearthAuth::Authenticatable
+  #   end
+  #
+  # It calls Devise for you (database_authenticatable, recoverable,
+  # rememberable, validatable; no registerable: accounts come only from setup
+  # and invitations) and adds passkeys, two-step verification with recovery
+  # codes, and "sign out everywhere". Columns: see the install migration.
+  module Authenticatable
+    extend ActiveSupport::Concern
+
+    included do
+      devise :database_authenticatable, :recoverable, :rememberable, :validatable
+      # After Devise's modules, so these can call `super` into them.
+      include Overrides
+
+      encrypts :otp_secret
+      serialize :otp_recovery_codes, coder: JSON
+
+      has_many :passkeys, dependent: :destroy
+
+      # Set when an account is created with a passkey instead of a password.
+      attr_accessor :signing_up_with_passkey
+
+      # A new password also stops every "remember me" cookie (Devise's
+      # remember_token outlives it otherwise); sessions end with the salt.
+      after_update :forget_remembered_devices, if: :saved_change_to_encrypted_password?
+    end
+
+    def password_set?
+      encrypted_password.present?
+    end
+
+    # Ways left to sign in; used to stop someone removing their last one.
+    def sign_in_methods_count
+      (password_set? ? 1 : 0) + passkeys.count
+    end
+
+    def webauthn_handle
+      self.webauthn_id ||= WebAuthn::Base64Url.encode(SecureRandom.random_bytes(32))
+      WebAuthn::Base64Url.decode(webauthn_id)
+    end
+
+    # ---- Two-step verification (TOTP) ----
+
+    def two_factor_enabled?
+      otp_enabled_at.present? && otp_secret.present?
+    end
+
+    # Turns it on once the person proves their app produces the right code.
+    # Returns the plain recovery codes (shown once), or nil if the code is wrong.
+    def enable_two_factor!(secret, code)
+      step = Totp.verify(secret, code) or return nil
+
+      codes = new_recovery_codes
+      update!(otp_secret: secret, otp_enabled_at: Time.current, otp_last_used_step: step,
+              otp_recovery_codes: codes.map { |c| recovery_digest(c) })
+      codes
+    end
+
+    def disable_two_factor!
+      update!(otp_secret: nil, otp_enabled_at: nil, otp_last_used_step: nil, otp_recovery_codes: nil)
+    end
+
+    # Accepts a current authenticator code or an unused recovery code.
+    def verify_second_factor!(code)
+      return false unless two_factor_enabled?
+
+      verify_otp!(code) || consume_recovery_code!(code)
+    end
+
+    def recovery_codes_remaining
+      Array(otp_recovery_codes).size
+    end
+
+    def regenerate_recovery_codes!
+      codes = new_recovery_codes
+      update!(otp_recovery_codes: codes.map { |c| recovery_digest(c) })
+      codes
+    end
+
+    # Lets an admin help someone who lost their phone: clears two-step and
+    # passkeys so they can get back in with a password reset, and signs them
+    # out everywhere, the lost phone included.
+    def reset_sign_in_security!
+      transaction do
+        passkeys.destroy_all
+        disable_two_factor!
+        sign_out_everywhere!
+      end
+    end
+
+    # Every session and "remember me" cookie stops working.
+    def sign_out_everywhere!
+      update_columns(session_token: SecureRandom.hex(16), remember_token: nil, remember_created_at: nil)
+    end
+
+    # A password reset link an admin can pass on by hand, for servers without
+    # email (or for someone whose email isn't arriving). Same token and
+    # expiry as the emailed link.
+    def generate_password_reset_token!
+      set_reset_password_token
+    end
+
+    # Overrides of Devise's own methods, included after Devise's modules.
+    module Overrides
+      # Devise keeps this in each session and checks it on every request.
+      # It's the password hash's salt, which a passkey-only account doesn't
+      # have, so session_token is added: changing either ends every session.
+      def authenticatable_salt
+        "#{super}#{session_token}"
+      end
+
+      protected
+
+      # Devise mail goes through the job queue: a slow or unconfigured SMTP
+      # server shouldn't turn "forgot password" into an error page.
+      def send_devise_notification(notification, *args)
+        devise_mailer.send(notification, self, *args).deliver_later
+      end
+
+      # Devise :validatable hook. Passkey sign-ups have no password to validate.
+      def password_required?
+        return false if signing_up_with_passkey && password.blank?
+
+        super
+      end
+    end
+
+    private
+
+    def verify_otp!(code)
+      step = Totp.verify(otp_secret, code, after: otp_last_used_step) or return false
+
+      # Conditional update so two requests can't both spend the same code.
+      self.class.where(id: id).where("otp_last_used_step IS NULL OR otp_last_used_step < ?", step)
+          .update_all(otp_last_used_step: step) == 1
+    end
+
+    def consume_recovery_code!(code)
+      digest = recovery_digest(code)
+      remaining = Array(otp_recovery_codes)
+      return false unless remaining.any? { |stored| ActiveSupport::SecurityUtils.secure_compare(stored, digest) }
+
+      update!(otp_recovery_codes: remaining - [ digest ])
+      true
+    end
+
+    def new_recovery_codes
+      Array.new(HearthAuth.config.recovery_code_count) do
+        Totp.base32_encode(SecureRandom.random_bytes(7))[0, 10].downcase.insert(5, "-")
+      end
+    end
+
+    # Same digest as the apps used before the gem, so saved codes still work.
+    def recovery_digest(code)
+      normalized = code.to_s.downcase.gsub(/[^a-z2-7]/, "")
+      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "recovery-code:#{normalized}")
+    end
+
+    def forget_remembered_devices
+      update_columns(remember_token: nil, remember_created_at: nil)
+    end
+  end
+end

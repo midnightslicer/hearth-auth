@@ -1,0 +1,70 @@
+# Words the gem uses that an app may want to change. Override any key in your
+# app's own config/locales/*.yml (the app's files win). Copy follows HEARTH.md:
+# "Sign in", not "Log in"; "Two-step verification", not "MFA".
+en:
+  hearth_auth:
+    rate_limited:
+      default: "Too many attempts. Wait a few minutes and try again."
+      short: "Too many attempts. Wait a minute and try again."
+      sign_in: "Too many sign-in attempts. Wait a few minutes and try again."
+      sign_in_again: "Too many attempts. Wait a few minutes and sign in again."
+      password_reset: "Too many reset requests. Wait a few minutes and try again."
+
+    sessions:
+      title: "Sign in"
+      submit: "Sign in"
+      passkey_button: "Sign in with a passkey"
+      remember_me: "Keep me signed in on this device"
+      # Who to ask: Wishlists says "your family's organizer", Whereabouts
+      # "whoever runs this board".
+      no_account: "New here? Accounts are by invitation; ask whoever runs this app for a link."
+
+    passwords:
+      forgot_title: "Forgot your password?"
+      forgot_intro: "We'll email you a link to set a new one."
+      forgot_no_email: "Email isn't set up here yet, so ask your admin for a password reset link (Admin, People)."
+      send_instructions: "Send reset instructions"
+      changed: "Password changed."
+      set: "Password set."
+
+    two_factor:
+      signed_in: "Signed in."
+      wrong_code: "That code didn't work. Codes change every 30 seconds, so try the one showing now."
+      password_first: "Please sign in with your password first."
+      already_on: "Two-step verification is already on."
+      turned_on: "Two-step verification is on."
+      turned_off: "Two-step verification is off."
+      still_on: "That code didn't match, so two-step verification is still on."
+      setup_wrong_code: "That code didn't match. Check the time on your phone is set automatically, then try the current code."
+      qr_label: "QR code for your authenticator app"
+
+    recovery_codes:
+      wrong_code: "That code didn't match, so your recovery codes were not changed."
+
+    passkeys:
+      added: "Passkey added. Next time, sign in with it instead of your password."
+      add_failed: "That passkey couldn't be added (%{reason}). Please try again."
+      renamed: "Passkey renamed."
+      removed: "Passkey removed."
+      last_one: "That's your only way to sign in. Set a password or add another passkey first."
+      sign_in_failed: "That passkey didn't work here. If it was removed from your account, sign in with your password."
+
+    signup:
+      passkey_failed: "The passkey couldn't be set up. Try again, or choose a password instead."
+
+    invitations:
+      made_emailed: "Invitation emailed to %{email}."
+      made_link: "Invitation made. Copy the link below and send it however you like."
+      resent_emailed: "New link emailed to %{email}; the old one no longer works."
+      resent_link: "New link made; the old one no longer works."
+
+    invitation_mailer:
+      subject: "Join %{group} on %{app}"
+      heading: "You're invited to join %{group}!"
+      intro_html: "%{inviter} invited you to join <strong>%{group}</strong> on %{app}."
+      someone: "Someone"
+      button: "Join %{group}"
+      paste: "Or paste this link into your browser:"
+      expiry: "This invitation works once and expires in %{expires_in}."
+      join_here: "Join here (works once, expires in %{expires_in}):"
+      note: "Note:"

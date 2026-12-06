@@ -1,0 +1,6 @@
+<%# The account page's sign-in sections: passkeys, password and two-step
+    verification. In your account page: render "hearth_auth/account/security", user: @user
+    Or render the three partials on their own, in any order. %>
+<%= render "hearth_auth/account/passkeys", user: user %>
+<%= render "hearth_auth/account/password", user: user %>
+<%= render "hearth_auth/account/two_factor", user: user %>

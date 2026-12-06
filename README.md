@@ -1,0 +1,343 @@
+# Hearth Auth
+
+Sign-in for Hearth apps, as a Rails engine. It's the sign-in, sign-up and
+account security code that [Wishlists](https://github.com/midnightslicer/wishlists)
+and [Whereabouts](https://github.com/midnightslicer/whereabouts) used to carry
+two copies of. Fix it here, and every app gets the fix with `bundle update`.
+
+What you get:
+
+- **Password sign-in** on Devise, rate limited, with "Keep me signed in on this device".
+- **Passkeys**: sign in from the email field's autofill or a button, add and
+  rename them on the account page, sign up with one instead of a password.
+  The server half is our own, on OpenSSL; there's no WebAuthn gem.
+- **Two-step verification**: authenticator-app codes (TOTP), an inline SVG QR
+  code to set it up, ten single-use recovery codes.
+- **Password reset** by email, or a link an admin hands over when the server
+  can't send email.
+- **Invitations**: single-use links that expire, stored only as a digest. They
+  can be emailed or just shown for copying.
+- **Sign out everywhere** and an admin's **reset sign-in security** for a lost phone.
+- Hearth's Devise settings (paranoid, no sign-in after a reset, remembered
+  devices forgotten on sign-out) and Hearth wording ("Sign in", "Two-step
+  verification", "Passkey").
+
+The design (the `form-card`, `btn` and `flash-alert` classes and so on) comes
+from the [Hearth design system](https://github.com/midnightslicer/hearth).
+Its stylesheet must be loaded for the pages to look right.
+
+What stays in your app: the account page itself, the first-run setup page,
+the invitation join page and whatever group people join (a space, a
+household). The gem gives each of those the parts they're made from.
+
+## Requirements
+
+- Ruby 3.3+, Rails 8.0+, Devise 4.9+ (the gem depends on Devise)
+- A `User` model with an `email`, and an account page at `account_root_path`
+- Active Record encryption set up (`bin/rails db:encryption:init`), for the
+  two-step secrets
+- Stimulus, bundled with esbuild (jsbundling-rails)
+
+## Install
+
+### 1. Add the gem
+
+```ruby
+# Gemfile
+gem "hearth_auth", github: "midnightslicer/hearth-auth", tag: "v0.1.0"
+```
+
+```sh
+bundle install
+bin/rails generate devise:install   # skip if the app already has config/initializers/devise.rb
+bin/rails generate hearth_auth:install
+bin/rails db:migrate
+```
+
+`hearth_auth:install` writes `config/initializers/hearth_auth.rb`, a
+migration, and `hearth_auth_routes` in `config/routes.rb`. The migration only
+adds what's missing, so it's safe to run in an app that already has these
+columns.
+
+### 2. The User model
+
+```ruby
+class User < ApplicationRecord
+  include HearthAuth::Authenticatable   # calls `devise` for you; remove your own `devise` line
+end
+```
+
+This sets up Devise with `database_authenticatable`, `recoverable`,
+`rememberable` and `validatable`. There's no `registerable`: accounts come
+only from setup and invitations. It also adds `has_many :passkeys`, the
+two-step methods (`two_factor_enabled?`, `verify_second_factor!`...),
+`sign_out_everywhere!`, `reset_sign_in_security!`,
+`generate_password_reset_token!` and `password_set?`.
+
+If the model has a `display_name`, passkeys are labelled with it; otherwise
+with the email.
+
+### 3. Routes
+
+```ruby
+Rails.application.routes.draw do
+  hearth_auth_routes   # instead of devise_for :users
+
+  namespace :account do
+    root to: "profiles#show"   # your account page
+  end
+end
+```
+
+`hearth_auth_routes` draws sign-in, password reset, the two-step step and
+passkey sign-in (`/users/...`), plus the account security actions
+(`/account/password`, `/account/passkeys`, `/account/two_factor`,
+`/account/recovery_codes`). The paths and route names are the same ones
+Wishlists and Whereabouts used. Pass `account: false` to draw only the
+sign-in routes.
+
+### 4. Configure
+
+`config/initializers/hearth_auth.rb`. Every setting is optional:
+
+```ruby
+HearthAuth.configure do |config|
+  config.app_name = -> { AppSettings.app_name }                    # passkey site name, authenticator label, email subjects
+  config.email_enabled = -> { AppSettings.smtp_configured? }       # otherwise pages say to ask an admin
+  config.url_options = -> { AppSettings.url_options }              # host for links in emails, never the Host header
+  config.account_parent_controller = "Account::BaseController"     # share its filters with the security pages
+  config.account_template = "account/profiles/show"                # re-rendered when a password change fails
+  config.skip_before_password_sign_in = [ :set_current_context ]   # filters that call current_user
+  config.invitation_ttl = 7.days
+  config.recovery_code_count = 10
+end
+```
+
+When a password change fails, the gem calls your account controller's
+`load_account_page` (if there is one), puts the failed user in `@user`, and
+renders `account_template` so the errors show next to the form.
+
+`skip_before_password_sign_in` matters. If any `before_action` calls
+`current_user` before the password check, Devise signs the person in, and
+two-step verification is skipped. List those filters here.
+
+### 5. The account page
+
+Render the security sections (passkeys, password, two-step) in your page:
+
+```erb
+<%= render "hearth_auth/account/security", user: @user %>
+```
+
+Or render `hearth_auth/account/passkeys`, `.../password` and
+`.../two_factor` one at a time, in any order.
+
+### 6. JavaScript
+
+The three passkey Stimulus controllers ship in the gem. Point esbuild at the
+gem in `package.json`:
+
+```json
+"build": "NODE_PATH=\"$(bundle info --path hearth_auth)/app/javascript:$PWD/node_modules\" esbuild app/javascript/*.* --bundle --minify --sourcemap --format=esm --outdir=app/assets/builds --public-path=/assets"
+```
+
+Then register them in `app/javascript/controllers/index.js`:
+
+```js
+import { registerHearthAuth } from "hearth_auth"
+registerHearthAuth(application)   // passkey-login, passkey-register, passkey-signup
+```
+
+The `$PWD/node_modules` part lets the gem's files find your app's
+`@hotwired/stimulus`, so it's bundled only once. Because the path comes from
+Bundler, the JavaScript is always the version in `Gemfile.lock`, and there's
+no npm package to keep in step.
+
+### 7. Sign-up: setup and invitations
+
+Your setup and invitation controllers create accounts. `HearthAuth::Signup`
+gives them passkey-or-password sign-up:
+
+```ruby
+class InvitationsController < ApplicationController
+  include HearthAuth::Signup
+
+  # POST /invitations/:token/passkey_options
+  def passkey_options
+    render_signup_passkey_options(build_user)   # validates the profile first, then returns passkey options
+  end
+
+  # POST /invitations/:token/join
+  def join
+    @user = build_user
+    if attach_signup_passkey(@user) && create_member   # false, with an error, if the passkey doesn't verify
+      sign_in(:user, @user)
+      redirect_to root_path
+    else
+      render :show, status: :unprocessable_content
+    end
+  end
+end
+```
+
+In the join form, render the password-or-passkey fields and wire up the
+`passkey-signup` controller:
+
+```erb
+<%= form_with model: @user, url: join_invitation_path(params[:token]),
+      data: { controller: "passkey-signup", passkey_signup_options_url_value: invitation_passkey_options_path(params[:token]) } do |f| %>
+  ...name and email fields...
+  <%= render "hearth_auth/signup/credentials", form: f %>
+  <%= f.submit "Join", data: { passkey_signup_target: "submit", passkey_label: "Join with a passkey", password_label: "Join" } %>
+  <button type="button" class="btn btn-quiet" data-passkey-signup-target="toggle" data-action="passkey-signup#toggle" hidden>Use a password instead</button>
+<% end %>
+```
+
+### 8. Invitations
+
+```ruby
+class Invitation < ApplicationRecord
+  include HearthAuth::Invitable
+  invitation_group :space   # or :household: what people join; emails use its `name`
+end
+```
+
+This gives you token digests, expiry, `accept!` (single use, even if two
+joins arrive at once), `rotate_token!`, `pending?`, `status`,
+`existing_user` and `open_link?`. It needs the columns `token`, `email`,
+`note`, `invited_by_id`, `expires_at`, `accepted_at` and the group's foreign
+key.
+
+To make and send invitations, include `HearthAuth::SendsInvitations` in the
+controller and call `issue_invitation(invitation)` or
+`reissue_invitation(invitation)`. If email is set up, the invitation is
+emailed with `HearthAuth::InvitationMailer`. Either way the link is put in
+`flash[:invite_link]` for copying, and `flash[:notice]` says what happened.
+It needs an `invitation_url(token)` route.
+
+### 9. Tests in your app
+
+```ruby
+# test/test_helper.rb
+require "hearth_auth/test_helpers"
+
+class ActionDispatch::IntegrationTest
+  include HearthAuth::Test::IntegrationHelpers   # new_authenticator, register_passkey, sign_in_with_passkey
+end
+```
+
+`HearthAuth::Test::FakeAuthenticator` is a software passkey: a real key pair
+that produces the same JSON a browser sends.
+
+## Moving an existing app over (Wishlists, Whereabouts)
+
+The gem reads and writes the same tables, columns, session keys and digests
+the apps already use. Passkeys, two-step secrets, recovery codes, sessions
+and remembered devices all keep working, and nobody has to sign in again.
+
+1. Add the gem and run `bin/rails generate hearth_auth:install`. The
+   migration it writes changes nothing in these apps, so you can run it or
+   delete it.
+2. `config/routes.rb`: replace `devise_for :users ...` and the four
+   `users/two_factor` and `users/passkey` routes with `hearth_auth_routes`.
+   In `namespace :account`, delete the `password`, `passkeys`, `two_factor`
+   and `recovery_codes` lines and keep `root` and `profile`.
+3. `User`: replace the `devise` line with `include HearthAuth::Authenticatable`.
+   Delete what the gem now provides: `RECOVERY_CODE_COUNT`, `encrypts
+   :otp_secret`, `serialize :otp_recovery_codes`, `has_many :passkeys`,
+   `signing_up_with_passkey`, the `forget_remembered_devices` callback, and
+   every method from `password_set?` and `sign_in_methods_count` to
+   `recovery_digest`. Keep app methods such as `change_email` in Whereabouts.
+4. `Invitation`: `include HearthAuth::Invitable` plus `invitation_group :space`
+   or `:household`. Delete the token, expiry and accept methods. Keep app
+   rules, such as Wishlists' `email_not_taken`.
+5. Delete the copies:
+   - `lib/totp.rb`, `lib/qr_code.rb`, `lib/web_authn.rb` and `lib/web_authn/`
+   - `app/models/passkey.rb`
+   - `app/controllers/users/`, plus `account/passkeys_controller.rb`,
+     `passwords_controller.rb`, `two_factor_controller.rb` and
+     `recovery_codes_controller.rb` under `app/controllers/account/`
+   - `app/controllers/concerns/account_signup.rb`
+   - `app/views/users/`, except `users/mailer/` if you keep the custom
+     Devise emails
+   - `app/views/account/two_factor/`, `app/views/account/recovery_codes/`
+     and `app/views/shared/_signup_credentials.html.erb`
+   - `app/javascript/lib/webauthn.js` and `app/javascript/controllers/passkey_*`
+   - `test/lib/{totp,qr_code,web_authn}_test.rb` and
+     `test/support/fake_authenticator.rb`
+6. `ApplicationController`: delete `relying_party`, `start_ceremony`,
+   `finish_ceremony`, `credential_param`, `render_json_error` and
+   `rate_limited_json` once nothing else uses them.
+7. In `SetupController` and `InvitationsController`, replace
+   `include AccountSignup` with `include HearthAuth::Signup`, and move
+   `signup_params` (the fields your sign-up form permits) into those
+   controllers or a small concern of your own. Replace
+   `shared/signup_credentials` with `hearth_auth/signup/credentials` in their
+   views. Replace Wishlists' `SendsInvitations` with
+   `HearthAuth::SendsInvitations`.
+8. The account page: replace its passkeys, password and two-step sections
+   with `render "hearth_auth/account/security", user: @user`.
+9. Rename what's left: `Totp` becomes `HearthAuth::Totp` (in `AppSettings`'
+   setup code), and `WebAuthn` becomes `HearthAuth::WebAuthn`. `Passkey`
+   keeps its name.
+10. `package.json` and `controllers/index.js`: see [JavaScript](#6-javascript).
+11. The wording each app had: put it in `config/locales/en.yml`, for example
+    for Wishlists:
+
+    ```yaml
+    en:
+      hearth_auth:
+        sessions:
+          no_account: "New here? Accounts are by invitation; ask your family's organizer for a link."
+    ```
+
+    and move the invitation email's app pitch (Wishlists' "keeps everyone's
+    wishlists in one place", Whereabouts' "Get it on your phone") into
+    `app/views/hearth_auth/invitation_mailer/_details.html.erb` and `.text.erb`.
+
+## Changing things in one app
+
+The engine isn't isolated, so the app always wins:
+
+- **Words**: any key in [`config/locales/en.yml`](config/locales/en.yml),
+  overridden in the app's own locale files.
+- **A page or email**: copy it from `app/views/hearth_auth/` to the same path
+  in the app and edit it. Remember that the copy then stops getting
+  updates.
+- **The invitation email**: override only `_details` to add the app's pitch,
+  or `invite.html.erb` and `invite.text.erb` to replace it.
+- **Devise settings**: the gem sets Hearth's defaults before the app's
+  `config/initializers/devise.rb` runs, so anything set there wins.
+
+## Updating
+
+Each app pins a tag. To ship a change:
+
+1. Change and test it here (`bundle exec rake test`), add it to
+   `CHANGELOG.md`, bump `lib/hearth_auth/version.rb` and `package.json`.
+2. Commit, then `git tag v0.2.0 && git push --tags`.
+3. In each app, change the tag in the `Gemfile`, run
+   `bundle update hearth_auth` and the tests, then deploy. If a release
+   needs a database change, its changelog entry gives the migration to add.
+
+Versions follow semver. Before 1.0, a minor bump (0.x) may need changes in
+the app; the changelog says what.
+
+## Developing
+
+```sh
+bundle install
+bundle exec rake test   # the gem's tests, against the dummy app in test/dummy
+bundle exec rubocop
+```
+
+## Planned
+
+- Invitation emails: a better email, and links that work across devices.
+- Passkeys on Android, Windows and Linux: clearer prompts and errors than
+  the iPhone-first flow has today, cross-device (QR) sign-in, and
+  security keys.
+
+## License
+
+MIT. See [LICENSE](LICENSE).

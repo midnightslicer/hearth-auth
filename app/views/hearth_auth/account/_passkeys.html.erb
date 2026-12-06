@@ -1,0 +1,47 @@
+<% passkeys = user.passkeys.sort_by(&:created_at) %>
+<section class="account-section" id="passkeys">
+  <h2>Passkeys</h2>
+  <p class="page-intro">
+    Sign in with Face ID, a fingerprint or your device PIN instead of a password. Passkeys sync through
+    iCloud Keychain, Google Password Manager or your password manager, and can't be phished.
+  </p>
+
+  <% if passkeys.any? %>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Name</th><th>Added</th><th>Last used</th><th></th></tr></thead>
+        <tbody>
+          <% passkeys.each do |passkey| %>
+            <tr>
+              <td>
+                <%= form_with model: passkey, url: account_passkey_path(passkey), method: :patch, class: "inline-form" do |f| %>
+                  <%= f.label :name, "Passkey name", class: "visually-hidden", for: "passkey_name_#{passkey.id}" %>
+                  <%= f.text_field :name, maxlength: 60, id: "passkey_name_#{passkey.id}" %>
+                  <%= f.submit "Rename", class: "btn btn-quiet btn-small" %>
+                <% end %>
+              </td>
+              <td><%= passkey.created_at.strftime("%b %-d, %Y") %></td>
+              <td><%= passkey.last_used_at ? "#{time_ago_in_words(passkey.last_used_at)} ago" : "Not yet" %></td>
+              <td class="table-actions">
+                <%= button_to "Remove", account_passkey_path(passkey), method: :delete, class: "btn btn-danger btn-small",
+                              form: { data: { turbo_confirm: "Remove this passkey? You won't be able to sign in with it any more." } } %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+
+  <div class="form-card passkey-add" data-controller="passkey-register"
+       data-passkey-register-options-url-value="<%= options_account_passkeys_path %>"
+       data-passkey-register-create-url-value="<%= account_passkeys_path %>">
+    <button type="button" class="btn btn-primary" data-passkey-register-target="button" data-action="passkey-register#add" hidden>
+      <%= passkeys.any? ? "Add another passkey" : "Add a passkey" %>
+    </button>
+    <p data-passkey-register-target="unsupported">
+      <small>This browser or connection can't create passkeys. They need a current browser and a secure (https) address.</small>
+    </p>
+    <p class="flash-alert" data-passkey-register-target="error" role="alert" hidden></p>
+  </div>
+</section>

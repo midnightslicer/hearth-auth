@@ -1,0 +1,34 @@
+<% content_for :title, t("hearth_auth.sessions.title") %>
+<h1><%= t("hearth_auth.sessions.title") %></h1>
+
+<div class="form-card" data-controller="passkey-login"
+     data-passkey-login-options-url-value="<%= user_passkey_options_path %>"
+     data-passkey-login-create-url-value="<%= user_passkey_session_path %>">
+  <div class="passkey-signin">
+    <button type="button" class="btn btn-primary btn-block" data-passkey-login-target="button" data-action="passkey-login#signIn" hidden>
+      <%= hearth_auth_icon_label(:key, t("hearth_auth.sessions.passkey_button")) %>
+    </button>
+    <p class="flash-alert" data-passkey-login-target="error" role="alert" hidden></p>
+  </div>
+
+  <%= form_for(resource, as: resource_name, url: session_path(resource_name)) do |f| %>
+    <div class="form-field">
+      <%= f.label :email %>
+      <%# "webauthn" lets saved passkeys appear in this field's autofill. %>
+      <%= f.email_field :email, autofocus: true, autocomplete: "username webauthn", required: true %>
+    </div>
+    <div class="form-field">
+      <%= f.label :password %>
+      <%= f.password_field :password, autocomplete: "current-password", required: true %>
+    </div>
+    <div class="form-field">
+      <%= f.check_box :remember_me, checked: true %>
+      <%= f.label :remember_me, t("hearth_auth.sessions.remember_me") %>
+    </div>
+    <div class="form-actions">
+      <%= f.button type: "submit", class: "btn btn-primary" do %><%= hearth_auth_icon_label(:log_in, t("hearth_auth.sessions.submit")) %><% end %>
+    </div>
+  <% end %>
+  <%= render "hearth_auth/shared/links" %>
+  <p class="devise-links"><small><%= t("hearth_auth.sessions.no_account") %></small></p>
+</div>

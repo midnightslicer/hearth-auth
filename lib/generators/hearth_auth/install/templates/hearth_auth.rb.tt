@@ -1,0 +1,23 @@
+HearthAuth.configure do |config|
+  # The name people see: on their passkey, in their authenticator app and in
+  # email subjects. A lambda is called each time, so it can come from settings.
+  # config.app_name = -> { AppSettings.app_name }
+
+  # Whether the app can send email now (password resets, invitations).
+  # config.email_enabled = -> { AppSettings.smtp_configured? }
+
+  # The public address for links in emails, never the request's Host header.
+  # config.url_options = -> { AppSettings.url_options }
+
+  # The account security pages inherit from this controller. Point it at your
+  # Account::BaseController, and define `load_account_page` there, so a
+  # failed password change re-renders your account page with its errors.
+  # config.account_parent_controller = "Account::BaseController"
+  # config.account_template = "account/profiles/show"
+
+  # Filters that look up current_user, skipped on password sign-in.
+  # config.skip_before_password_sign_in = [ :set_current_context ]
+
+  # config.invitation_ttl = 7.days
+  # config.recovery_code_count = 10
+end

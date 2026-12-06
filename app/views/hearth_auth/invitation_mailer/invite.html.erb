@@ -1,0 +1,18 @@
+<h1><%= t("hearth_auth.invitation_mailer.heading", group: @group_name, app: @app_name) %></h1>
+
+<p><%= t("hearth_auth.invitation_mailer.intro_html", inviter: @inviter_name, group: @group_name, app: @app_name) %></p>
+
+<%= render "hearth_auth/invitation_mailer/details" %>
+
+<% if @note.present? %>
+  <blockquote style="border-left: 3px solid #d1d5db; margin: 12px 0; padding-left: 12px; color: #374151;"><%= @note %></blockquote>
+<% end %>
+
+<p><%= link_to t("hearth_auth.invitation_mailer.button", group: @group_name), @join_url %></p>
+
+<p>
+  <%= t("hearth_auth.invitation_mailer.paste") %><br>
+  <%= @join_url %>
+</p>
+
+<p><%= t("hearth_auth.invitation_mailer.expiry", expires_in: @expires_in) %></p>

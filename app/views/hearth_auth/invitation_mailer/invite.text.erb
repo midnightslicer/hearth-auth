@@ -1,0 +1,11 @@
+<%= t("hearth_auth.invitation_mailer.heading", group: @group_name, app: @app_name) %>
+
+<%= strip_tags(t("hearth_auth.invitation_mailer.intro_html", inviter: @inviter_name, group: @group_name, app: @app_name)) %>
+<%= render "hearth_auth/invitation_mailer/details" %>
+<% if @note.present? %>
+
+<%= t("hearth_auth.invitation_mailer.note") %> <%= @note %>
+<% end %>
+
+<%= t("hearth_auth.invitation_mailer.join_here", expires_in: @expires_in) %>
+<%= @join_url %>
