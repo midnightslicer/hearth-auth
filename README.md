@@ -74,7 +74,7 @@ two-step methods (`two_factor_enabled?`, `verify_second_factor!`...),
 `sign_out_everywhere!`, `reset_sign_in_security!`,
 `generate_password_reset_token!` and `password_set?`.
 
-If the model has a `display_name`, passkeys are labelled with it; otherwise
+If the model has a `display_name`, passkeys are labeled with it; otherwise
 with the email.
 
 ### 3. Routes

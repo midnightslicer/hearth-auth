@@ -39,7 +39,7 @@ class HearthAuth::QrCode
     @modules[y][x]
   end
 
-  # One path of unit squares; colours come from CSS so it follows the theme
+  # One path of unit squares; colors come from CSS so it follows the theme
   # tokens while keeping the dark-on-light contrast scanners need.
   def to_svg(css_class: "qr-code", label: "QR code")
     extent = @size + QUIET_ZONE * 2

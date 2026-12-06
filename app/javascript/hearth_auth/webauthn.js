@@ -85,7 +85,7 @@ export async function postJSON(url, body = {}) {
 export function friendlyError(error) {
   switch (error?.name) {
     case "NotAllowedError":
-      return "The passkey request was cancelled or timed out."
+      return "The passkey request was canceled or timed out."
     case "InvalidStateError":
       return "This device already has a passkey for your account."
     case "SecurityError":
