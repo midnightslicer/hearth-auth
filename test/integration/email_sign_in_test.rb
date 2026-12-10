@@ -33,11 +33,11 @@ class EmailSignInTest < ActionDispatch::IntegrationTest
 
   test "the sign-in page offers an emailed link, and hides it without email" do
     get new_user_session_path
-    assert_select "button[formaction='#{user_email_sign_in_path}'][formnovalidate]", /Email me a sign-in link/
+    assert_select "a[href='#{new_user_email_sign_in_path}']", /Email me a sign-in link/
 
     HearthAuth.config.email_enabled = false
     get new_user_session_path
-    assert_select "button[formaction='#{user_email_sign_in_path}']", false
+    assert_select "a[href='#{new_user_email_sign_in_path}']", false
     get new_user_email_sign_in_path
     assert_redirected_to new_user_session_path
   end

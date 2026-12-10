@@ -1,18 +1,22 @@
 import { Controller } from "@hotwired/stimulus"
 import { passkeysSupported, conditionalMediationAvailable, getPasskey, postJSON, friendlyError } from "../webauthn"
 
-// Passkey sign-in on the sign-in page. Where the browser supports it, saved
-// passkeys are offered right in the email field's autofill; the button
-// starts the same ceremony explicitly (and works with phones via QR code).
+// Passkey sign-in. The button starts the ceremony (and works with phones
+// via QR code). Where a page has an email field marked
+// autocomplete="username webauthn", data-passkey-login-autofill-value="true"
+// also offers saved passkeys in that field's autofill.
+//
+// Without passkey support (an old browser, or plain http on anything but
+// localhost) the button stays hidden, and so does the option.
 export default class extends Controller {
   static targets = ["button", "error"]
-  static values = { optionsUrl: String, createUrl: String }
+  static values = { optionsUrl: String, createUrl: String, autofill: Boolean }
 
   async connect() {
     if (!passkeysSupported()) return
 
     this.buttonTarget.hidden = false
-    if (await conditionalMediationAvailable()) this.start(true)
+    if (this.autofillValue && await conditionalMediationAvailable()) this.start(true)
   }
 
   disconnect() {

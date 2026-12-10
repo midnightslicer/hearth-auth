@@ -11,14 +11,17 @@ en:
       password_reset: "Too many reset requests. Wait a few minutes and try again."
       email_sign_in: "Too many sign-in emails asked for. Wait a few minutes and try again, or use the email you already have."
 
+    # /users/sign_in offers the ways to sign in; the password form is its
+    # own page.
     sessions:
       title: "Sign in"
       submit: "Sign in"
       passkey_button: "Sign in with a passkey"
-      remember_me: "Keep me signed in on this device"
-      or: "or"
       email_button: "Email me a sign-in link"
-      email_hint: "No password needed. We'll email you a link that signs you in."
+      password_button: "Sign in with a password"
+      password_title: "Sign in with your password"
+      other_ways: "Other ways to sign in"
+      remember_me: "Keep me signed in on this device"
       # Who to ask: Wishlists says "your family's organizer", Whereabouts
       # "whoever runs this board".
       no_account: "New here? Accounts are by invitation; ask whoever runs this app for a link."
@@ -28,6 +31,7 @@ en:
       forgot_intro: "We'll email you a link to set a new one."
       forgot_no_email: "Email isn't set up here yet, so ask your admin for a password reset link (Admin, People)."
       send_instructions: "Send reset instructions"
+      forgot_link: "Forgot your password?"
       email_sign_in: "Skip the password: email me a sign-in link"
       changed: "Password changed."
       set: "Password set."
@@ -37,7 +41,7 @@ en:
       title: "Sign in with email"
       intro: "Enter your email and we'll send you a link that signs you in. No password needed."
       send: "Email me a sign-in link"
-      back: "Back to sign in"
+      back: "Other ways to sign in"
       blank_email: "Enter the email address you use here."
       check_title: "Check your email"
       check_intro_html: "If <strong>%{email}</strong> has an account here, we've just emailed it a sign-in link. Open the email and tap the <strong>Sign in</strong> button."

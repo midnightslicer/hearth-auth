@@ -23,8 +23,17 @@ only what's its own: the group people join and its sign-up fields.
   `_profile_fields`, `hearth_auth/setup/_group_fields`, `_after_form`,
   `hearth_auth/invitations/_intro`, `_group_fields`.
 - Passkeys made at sign-up are labeled with `full_name` when the User has one.
+- The sign-in page offers the ways to sign in, one tap each: a passkey, an
+  emailed link, then a password. The password form moved to
+  `/users/sign_in/password` (`user_password_sign_in_path`); a wrong
+  password shows it again. Passkey autofill in an email field is now opt-in
+  (`data-passkey-login-autofill-value="true"`).
+- `hearth_auth.css`: the gem's own styles for the sign-in, passkey and
+  two-step pages, moved out of Hearth's stylesheet. Load it after the app's:
+  `stylesheet_link_tag :app, "hearth_auth"`.
 
-**Breaking.** `hearth_auth_routes` now draws `setup` and
+**Breaking.** Apps that override `hearth_auth/sessions/new` should move
+their password form to `hearth_auth/sessions/password`. `hearth_auth_routes` now draws `setup` and
 `invitations/:token` routes. Apps that draw their own should remove them,
 or pass `setup: false` / `invitations: false`. No database change.
 

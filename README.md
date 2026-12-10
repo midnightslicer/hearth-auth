@@ -7,9 +7,12 @@ two copies of. Fix it here, and every app gets the fix with `bundle update`.
 
 What you get:
 
+- **A sign-in page** that offers each way to sign in, one tap each: a
+  passkey (straight to the device's prompt), an emailed link, or a password
+  (its own page).
 - **Password sign-in** on Devise, rate limited, with "Keep me signed in on this device".
-- **Passkeys**: sign in from the email field's autofill or a button, add and
-  rename them on the account page, sign up with one instead of a password.
+- **Passkeys**: sign in with one tap, add and rename them on the account
+  page, sign up with one instead of a password.
   The server half is our own, on OpenSSL; there's no WebAuthn gem.
 - **Sign in with email**: "Email me a sign-in link" sends a link that signs
   in with one tap, plus a six-digit code for when the email is read on a
@@ -28,7 +31,8 @@ What you get:
 
 The design (the `form-card`, `btn` and `flash-alert` classes and so on) comes
 from the [Hearth design system](https://github.com/midnightslicer/hearth).
-Its stylesheet must be loaded for the pages to look right.
+Its stylesheet must be loaded for the pages to look right, and the gem's own
+`hearth_auth.css` after it (see [Stylesheet](#stylesheet)).
 
 - **First-run setup** (`/setup`): the first admin account, behind a setup
   code printed in the server log, and a gate that sends every page there
@@ -133,9 +137,8 @@ renders `account_template` so the errors show next to the form.
 
 ### Sign in with email
 
-For people who find passwords and passkeys hard. The sign-in page has an
-"Email me a sign-in link" button under the password form; it uses the email
-already typed, so there's nothing else to fill in. The email has:
+For people who find passwords and passkeys hard. "Email me a sign-in link"
+on the sign-in page asks for an email address and sends it this:
 
 - a **Sign in** button. It opens a page with one more **Sign in** button,
   because some email services open every link in a message to scan it, and
@@ -173,6 +176,16 @@ Render the security sections (passkeys, password, two-step) in your page:
 
 Or render `hearth_auth/account/passkeys`, `.../password` and
 `.../two_factor` one at a time, in any order.
+
+### Stylesheet
+
+The sign-in options, passkey and two-step pages have a few styles of their
+own, in the gem's `hearth_auth.css` (Propshaft finds it in the gem). Load it
+after your Hearth stylesheet, in `app/views/layouts/application.html.erb`:
+
+```erb
+<%= stylesheet_link_tag :app, "hearth_auth", "data-turbo-track": "reload" %>
+```
 
 ### 6. JavaScript
 

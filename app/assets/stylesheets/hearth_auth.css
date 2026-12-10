@@ -1,0 +1,50 @@
+/*
+ * Hearth Auth's own styles: the sign-in, passkey and two-step pages. They
+ * build on the Hearth design system (its variables, .btn, .form-card...),
+ * so load this after the app's Hearth stylesheet:
+ *
+ *   <%= stylesheet_link_tag :app, "hearth_auth", "data-turbo-track": "reload" %>
+ */
+
+/* ---------- Signing in ---------- */
+/* /users/sign_in: a passkey, an emailed link or a password, one tap each. */
+.sign-in-options { display: grid; gap: 0.75rem; }
+.sign-in-options .devise-links { margin-top: 0.5rem; }
+
+/* ---------- Passkeys ---------- */
+.passkey-choice { margin-bottom: 1.125rem; }
+.passkey-hint {
+  background: var(--accent-soft);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+  font-size: 0.9375rem;
+}
+.passkey-add { margin-top: 1rem; }
+
+/* ---------- Codes: two-step, setup, the emailed sign-in code ---------- */
+.code-input {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  letter-spacing: 0.15em;
+  max-width: 16rem;
+}
+
+/* ---------- Two-step verification ---------- */
+.setup-steps { margin: 0; padding-left: 1.25rem; display: grid; gap: 1.5rem; }
+.setup-steps > li > strong { display: block; margin-bottom: 0.25rem; }
+.setup-steps > li > small { display: block; margin-bottom: 0.75rem; }
+.qr-frame { width: min(240px, 100%); }
+.qr-code { display: block; width: 100%; height: auto; border-radius: var(--radius-sm); }
+.qr-code .qr-light { fill: var(--qr-light); }
+.qr-code .qr-dark { fill: var(--qr-dark); }
+.secret-key { font-size: 1rem; letter-spacing: 0.08em; word-break: break-all; }
+
+.recovery-codes {
+  list-style: none;
+  margin: 0 0 1.25rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: 0.5rem;
+}
+.recovery-codes code { display: block; text-align: center; font-size: 1rem; padding: 0.5rem; }

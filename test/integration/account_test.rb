@@ -40,8 +40,7 @@ class AccountTest < ActionDispatch::IntegrationTest
     sign_out @member
     get new_user_session_path
     assert_response :success
-    assert_select "[data-controller=passkey-login]"
-    assert_select "input[autocomplete='username webauthn']"
+    assert_select "[data-controller=passkey-login] button[data-action='passkey-login#signIn']", /Sign in with a passkey/
     assert_select ".devise-links small", /Accounts are by invitation/
   end
 end

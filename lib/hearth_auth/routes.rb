@@ -13,6 +13,11 @@ module HearthAuth
       # No :registrations: accounts come from setup and invitations only.
       devise_for :users, skip: :registrations,
                          controllers: { sessions: "hearth_auth/sessions", passwords: "hearth_auth/passwords" }
+      # /users/sign_in is the sign-in options (passkey, email link, password);
+      # this is the password form.
+      devise_scope :user do
+        get "users/sign_in/password", to: "hearth_auth/sessions#password", as: :user_password_sign_in
+      end
       get  "users/two_factor",      to: "hearth_auth/two_factor#show",          as: :user_two_factor
       post "users/two_factor",      to: "hearth_auth/two_factor#create"
       post "users/passkey/options", to: "hearth_auth/passkey_sessions#options", as: :user_passkey_options
