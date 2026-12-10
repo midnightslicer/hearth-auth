@@ -30,7 +30,7 @@ only what's its own: the group people join and its sign-up fields.
   (`data-passkey-login-autofill-value="true"`).
 - `hearth_auth.css`: the gem's own styles for the sign-in, passkey and
   two-step pages, moved out of Hearth's stylesheet. Load it after the app's:
-  `stylesheet_link_tag :app, "hearth_auth"`.
+  `stylesheet_link_tag "hearth_auth"`, in a tag of its own after `:app`.
 
 **Breaking.** Apps that override `hearth_auth/sessions/new` should move
 their password form to `hearth_auth/sessions/password`. `hearth_auth_routes` now draws `setup` and

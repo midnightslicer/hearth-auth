@@ -184,8 +184,11 @@ own, in the gem's `hearth_auth.css` (Propshaft finds it in the gem). Load it
 after your Hearth stylesheet, in `app/views/layouts/application.html.erb`:
 
 ```erb
-<%= stylesheet_link_tag :app, "hearth_auth", "data-turbo-track": "reload" %>
+<%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+<%= stylesheet_link_tag "hearth_auth", "data-turbo-track": "reload" %>
 ```
+
+(A tag of its own: Propshaft's `:app` ignores any other names in the same tag.)
 
 ### 6. JavaScript
 

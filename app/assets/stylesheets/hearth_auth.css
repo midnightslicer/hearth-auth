@@ -3,7 +3,10 @@
  * build on the Hearth design system (its variables, .btn, .form-card...),
  * so load this after the app's Hearth stylesheet:
  *
- *   <%= stylesheet_link_tag :app, "hearth_auth", "data-turbo-track": "reload" %>
+ *   <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+ *   <%= stylesheet_link_tag "hearth_auth", "data-turbo-track": "reload" %>
+ *
+ * (A tag of its own: Propshaft's :app ignores other names in the same tag.)
  */
 
 /* ---------- Signing in ---------- */
