@@ -16,6 +16,9 @@ module ActiveSupport
   class TestCase
     include ActiveJob::TestHelper
 
+    # Rate limits count in the cache; each test starts from zero.
+    setup { Rails.cache.clear }
+
     def create_user(email: "member@example.com", password: "password", **attributes)
       User.create!(email: email, password: password, display_name: "Member", **attributes)
     end

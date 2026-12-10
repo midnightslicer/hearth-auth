@@ -1,9 +1,0 @@
-<h1>Join <%= @invitation.group.name %></h1>
-<% @user.errors.full_messages.each do |message| %><p class="error"><%= message %></p><% end %>
-<%= form_with model: @user, url: join_invitation_path(params[:token]), method: :post,
-              data: { controller: "passkey-signup", passkey_signup_options_url_value: invitation_passkey_options_path(params[:token]) } do |f| %>
-  <%= f.text_field :display_name %>
-  <%= f.email_field :email %>
-  <%= render "hearth_auth/signup/credentials", form: f %>
-  <%= f.submit "Join", data: { passkey_signup_target: "submit", passkey_label: "Join with a passkey", password_label: "Join" } %>
-<% end %>

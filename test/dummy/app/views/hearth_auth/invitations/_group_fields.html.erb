@@ -1,0 +1,4 @@
+<% if invitation.group.nil? %>
+  <%= label_tag :group_name, "Name your group" %>
+  <%= text_field_tag :group_name, params[:group_name] %>
+<% end %>

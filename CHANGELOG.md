@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.3.0 (unreleased)
+
+First-run setup and invitation links move into the gem, so an app keeps
+only what's its own: the group people join and its sign-up fields.
+
+- `/setup`: makes the first (admin) account with a passkey or password.
+  Outside development it asks first for a setup code, printed at boot and
+  by `bin/rails setup:code` (`HearthAuth::SetupCode`,
+  `config.setup_code_required`).
+- `HearthAuth::SetupGate`: include it in ApplicationController to send
+  every page to `/setup` until the first account exists.
+- `/invitations/:token`: joining as someone new, accepting while signed in,
+  or signing in first. `accept` is new for apps that didn't have it.
+- `HearthAuth::SetupController` and `HearthAuth::InvitationsController`
+  take hooks from an app's subclass (`after_first_account`, `join_group`,
+  `prepare_invited_user`...). Point routes at them with
+  `hearth_auth_routes controllers: { setup: "setup", invitations: "invitations" }`.
+- `config.signup_fields`: what the sign-up forms may set besides email and
+  password. `HearthAuth::Signup#signup_params` permits them.
+- Sign-up form partials to override: `hearth_auth/signup/_name_fields`,
+  `_profile_fields`, `hearth_auth/setup/_group_fields`, `_after_form`,
+  `hearth_auth/invitations/_intro`, `_group_fields`.
+- Passkeys made at sign-up are labeled with `full_name` when the User has one.
+
+**Breaking.** `hearth_auth_routes` now draws `setup` and
+`invitations/:token` routes. Apps that draw their own should remove them,
+or pass `setup: false` / `invitations: false`. No database change.
+
 ## 0.2.0 (unreleased)
 
 Sign in with email, for people who have trouble with passwords and passkeys.

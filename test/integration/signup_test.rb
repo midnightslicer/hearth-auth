@@ -2,6 +2,7 @@ require "test_helper"
 
 class SignupTest < ActionDispatch::IntegrationTest
   setup do
+    create_user(email: "admin@example.com") # setup is done
     @invitation = Invitation.create!(group: Group.create!(name: "The Smiths"), email: "sam@example.com")
     @token = @invitation.raw_token
   end

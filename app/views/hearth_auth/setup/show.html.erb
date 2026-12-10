@@ -1,0 +1,20 @@
+<% content_for :title, t("hearth_auth.setup.title") %>
+<h1><%= t("hearth_auth.setup.heading", app: hearth_auth_app_name) %></h1>
+<p class="page-intro"><%= t("hearth_auth.setup.intro") %></p>
+
+<%= render "hearth_auth/shared/form_errors", object: @user %>
+
+<div class="form-card">
+  <%= form_with model: @user, url: setup_path, method: :post,
+                data: { controller: "passkey-signup", passkey_signup_options_url_value: setup_passkey_options_path } do |f| %>
+    <%= render "hearth_auth/setup/group_fields", form: f %>
+    <%= render "hearth_auth/signup/name_fields", form: f %>
+    <%= render "hearth_auth/signup/email_field", form: f %>
+    <%= render "hearth_auth/signup/credentials", form: f %>
+    <%= render "hearth_auth/signup/profile_fields", form: f %>
+    <%= render "hearth_auth/signup/submit", form: f, label: t("hearth_auth.setup.submit"),
+                                            passkey_label: t("hearth_auth.setup.submit_passkey") %>
+  <% end %>
+</div>
+
+<%= render "hearth_auth/setup/after_form" %>

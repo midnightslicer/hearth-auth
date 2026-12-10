@@ -26,6 +26,20 @@ module HearthAuth
       end
     end
 
+    # The setup code, where the person who started a fresh server will look.
+    config.after_initialize do
+      next unless defined?(Rails::Server) && HearthAuth::SetupCode.required?
+
+      begin
+        next unless HearthAuth::SetupCode.pending?
+      rescue ActiveRecord::ActiveRecordError
+        next # database not ready; db:prepare runs before the server in Docker
+      end
+
+      $stdout.puts HearthAuth::SetupCode.banner
+      $stdout.flush
+    end
+
     initializer "hearth_auth.helpers" do
       ActiveSupport.on_load(:action_controller_base) do
         helper HearthAuth::ApplicationHelper

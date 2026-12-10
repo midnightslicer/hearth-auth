@@ -1,0 +1,12 @@
+<%# Locals: form, fixed (an invitation's address, shown but not editable). %>
+<% fixed = local_assigns[:fixed].presence %>
+<div class="form-field">
+  <%= form.label :email, t(fixed ? "hearth_auth.signup.email" : "hearth_auth.signup.your_email") %>
+  <% if fixed %>
+    <%= form.email_field :email, value: fixed, readonly: true, autocomplete: "email" %>
+    <small><%= t("hearth_auth.signup.email_fixed_hint") %></small>
+  <% else %>
+    <%= form.email_field :email, required: true, autocomplete: "email" %>
+    <small><%= t("hearth_auth.signup.email_hint") %></small>
+  <% end %>
+</div>

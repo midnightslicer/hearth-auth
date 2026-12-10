@@ -56,7 +56,12 @@ module HearthAuth
     end
 
     def hearth_auth_display_name(user)
-      user.try(:display_name).presence || user.email
+      user.try(:full_name).presence || user.try(:display_name).presence || user.email
+    end
+
+    # The sign-up form's fields: email, password and config.signup_fields.
+    def signup_params
+      params.require(:user).permit(:email, :password, *HearthAuth.config.signup_fields)
     end
   end
 end

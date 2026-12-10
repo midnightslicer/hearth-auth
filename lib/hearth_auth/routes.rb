@@ -3,10 +3,13 @@ module HearthAuth
   # security route, with the same paths and names Wishlists and Whereabouts
   # had before the gem (user_two_factor_path, account_passkeys_path...).
   #
-  # It replaces `devise_for :users`. Your app still draws its own account
-  # page (`namespace :account { root ... }`), setup and invitation routes.
+  # It replaces `devise_for :users`. It also draws first-run setup (/setup)
+  # and invitation links (/invitations/:token); point them at your
+  # subclasses with `controllers: { setup: "setup", invitations: "invitations" }`,
+  # or leave either out with `setup: false` / `invitations: false`. Your app
+  # still draws its own account page (`namespace :account { root ... }`).
   module Routes
-    def hearth_auth_routes(account: true)
+    def hearth_auth_routes(account: true, setup: true, invitations: true, controllers: {})
       # No :registrations: accounts come from setup and invitations only.
       devise_for :users, skip: :registrations,
                          controllers: { sessions: "hearth_auth/sessions", passwords: "hearth_auth/passwords" }
@@ -21,6 +24,8 @@ module HearthAuth
       # The token is a query parameter, so Rails' log filtering hides it.
       get  "users/sign_in_link",       to: "hearth_auth/sign_in_links#show",    as: :user_sign_in_link
       post "users/sign_in_link",       to: "hearth_auth/sign_in_links#create"
+      hearth_auth_setup_routes(controllers.fetch(:setup, "hearth_auth/setup")) if setup
+      hearth_auth_invitation_routes(controllers.fetch(:invitations, "hearth_auth/invitations")) if invitations
       return unless account
 
       scope "account", as: "account", module: "hearth_auth/account" do
@@ -31,6 +36,22 @@ module HearthAuth
         resource :two_factor, only: [ :new, :create, :destroy ], controller: "two_factor"
         resource :recovery_codes, only: :create
       end
+    end
+
+    private
+
+    def hearth_auth_setup_routes(controller)
+      get  "setup",                 to: "#{controller}#show",            as: :setup
+      post "setup",                 to: "#{controller}#create"
+      post "setup/unlock",          to: "#{controller}#unlock",          as: :setup_unlock
+      post "setup/passkey_options", to: "#{controller}#passkey_options", as: :setup_passkey_options
+    end
+
+    def hearth_auth_invitation_routes(controller)
+      get  "invitations/:token",                 to: "#{controller}#show",            as: :invitation
+      post "invitations/:token/join",            to: "#{controller}#join",            as: :join_invitation
+      post "invitations/:token/accept",          to: "#{controller}#accept",          as: :accept_invitation
+      post "invitations/:token/passkey_options", to: "#{controller}#passkey_options", as: :invitation_passkey_options
     end
   end
 end

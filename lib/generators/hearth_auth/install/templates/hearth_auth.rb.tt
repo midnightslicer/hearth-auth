@@ -25,6 +25,14 @@ HearthAuth.configure do |config|
   # config.email_sign_in_ttl = 20.minutes
   # config.handed_sign_in_link_ttl = 1.day
 
+  # The User fields the setup and invitation forms may set, besides email and
+  # password. Show them by overriding hearth_auth/signup/_name_fields and
+  # _profile_fields in app/views.
+  # config.signup_fields = [ :display_name ]
+
+  # Whether /setup asks for the code printed in the server log. Off in development.
+  # config.setup_code_required = -> { !Rails.env.development? }
+
   # config.invitation_ttl = 7.days
   # config.recovery_code_count = 10
 end

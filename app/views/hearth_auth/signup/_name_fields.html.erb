@@ -1,0 +1,8 @@
+<%# The name fields on the setup and invitation forms, before the email.
+    Override this partial in your app for other fields (first and last
+    name), and list them in config.signup_fields. Locals: form. %>
+<div class="form-field">
+  <%= form.label :display_name, t("hearth_auth.signup.name") %>
+  <%= form.text_field :display_name, placeholder: t("hearth_auth.signup.name_placeholder"), required: true,
+                                     maxlength: 60, autocomplete: "name" %>
+</div>

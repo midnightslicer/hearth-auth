@@ -1,0 +1,6 @@
+<%# What the invitation page says first. Override it in your app to say
+    what the app is for. Locals: invitation, group (its name). %>
+<p class="page-intro">
+  <%= t("hearth_auth.invitations.intro", inviter: hearth_auth_person_name(invitation.invited_by) || t("hearth_auth.invitation_mailer.someone"),
+                                         group: group, app: hearth_auth_app_name) %>
+</p>

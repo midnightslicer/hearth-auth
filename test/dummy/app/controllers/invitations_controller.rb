@@ -1,42 +1,18 @@
-# The smallest join flow an app could have, built on HearthAuth::Signup.
-class InvitationsController < ApplicationController
-  include HearthAuth::Signup
-
-  before_action :set_invitation
-
-  def show
-    @user = User.new(email: @invitation.email)
-  end
-
-  def passkey_options
-    render_signup_passkey_options(build_user)
-  end
-
-  def join
-    @user = build_user
-    joined = attach_signup_passkey(@user) && User.transaction do
-      raise ActiveRecord::Rollback unless @invitation.accept! && @user.save
-
-      true
-    end
-    if joined
-      sign_in(:user, @user)
-      redirect_to root_path
-    else
-      render :show, status: :unprocessable_content
-    end
-  end
-
+# What an app's join flow looks like: joining puts you in the group, or
+# starts a new one for an invitation without a group.
+class InvitationsController < HearthAuth::InvitationsController
   private
 
-  def set_invitation
-    @invitation = Invitation.find_by_raw_token(params[:token])
-    head :not_found unless @invitation&.pending?
+  def join_group(user)
+    group = @invitation.group || Group.new(name: params[:group_name].to_s.strip)
+    unless group.save
+      user.errors.add(:base, "Name your group.")
+      return false
+    end
+    user.memberships.find_or_create_by!(group: group)
   end
 
-  def build_user
-    user = User.new(params.require(:user).permit(:display_name, :email, :password))
-    user.email = @invitation.email if @invitation.email.present?
-    user
+  def after_join(user)
+    session[:joined_group] = user.groups.last.id
   end
 end

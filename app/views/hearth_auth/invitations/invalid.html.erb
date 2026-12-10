@@ -1,0 +1,5 @@
+<% content_for :title, t("hearth_auth.invitations.invalid_title") %>
+<h1><%= t("hearth_auth.invitations.invalid_heading") %></h1>
+<p><%= t("hearth_auth.invitations.invalid_intro", ttl: distance_of_time_in_words(HearthAuth.config.invitation_ttl)) %></p>
+<p><%= t("hearth_auth.invitations.invalid_ask") %></p>
+<%= link_to t("hearth_auth.invitations.go_sign_in"), new_user_session_path, class: "btn btn-quiet" %>

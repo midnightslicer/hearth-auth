@@ -30,9 +30,16 @@ The design (the `form-card`, `btn` and `flash-alert` classes and so on) comes
 from the [Hearth design system](https://github.com/midnightslicer/hearth).
 Its stylesheet must be loaded for the pages to look right.
 
-What stays in your app: the account page itself, the first-run setup page,
-the invitation join page and whatever group people join (a space, a
-household). The gem gives each of those the parts they're made from.
+- **First-run setup** (`/setup`): the first admin account, behind a setup
+  code printed in the server log, and a gate that sends every page there
+  until it's done.
+- **Invitation links**: joining as someone new, someone signed in, or
+  someone who has to sign in first.
+
+What stays in your app: the account page itself, whatever group people
+join (a space, a household, a budget), and the fields your sign-up forms
+ask for. The gem's setup and invitation controllers have hooks for these
+(`after_first_account`, `join_group`...) that a small subclass fills in.
 
 ## Requirements
 
@@ -48,7 +55,7 @@ household). The gem gives each of those the parts they're made from.
 
 ```ruby
 # Gemfile
-gem "hearth_auth", github: "midnightslicer/hearth-auth", tag: "v0.1.0"
+gem "hearth_auth", github: "midnightslicer/hearth-auth", tag: "v0.3.0"
 ```
 
 ```sh
@@ -188,52 +195,79 @@ The `$PWD/node_modules` part lets the gem's files find your app's
 Bundler, the JavaScript is always the version in `Gemfile.lock`, and there's
 no npm package to keep in step.
 
-### 7. Sign-up: setup and invitations
+### 7. First-run setup
 
-Your setup and invitation controllers create accounts. `HearthAuth::Signup`
-gives them passkey-or-password sign-up:
+`hearth_auth_routes` draws `/setup`: one page that makes the first (admin)
+account, with a passkey or a password. Turn on the gate that sends every
+page there until that account exists:
 
 ```ruby
-class InvitationsController < ApplicationController
-  include HearthAuth::Signup
-
-  # POST /invitations/:token/passkey_options
-  def passkey_options
-    render_signup_passkey_options(build_user)   # validates the profile first, then returns passkey options
-  end
-
-  # POST /invitations/:token/join
-  def join
-    @user = build_user
-    if attach_signup_passkey(@user) && create_member   # false, with an error, if the passkey doesn't verify
-      sign_in(:user, @user)
-      redirect_to root_path
-    else
-      render :show, status: :unprocessable_content
-    end
-  end
+class ApplicationController < ActionController::Base
+  include HearthAuth::SetupGate   # before_action :require_setup
 end
 ```
 
-In the join form, render the password-or-passkey fields and wire up the
-`passkey-signup` controller:
+Outside development, the page first asks for a setup code, so whoever finds
+a fresh server first can't claim it. The code is printed in the server's
+output at boot and by `bin/rails setup:code`. `/setup?code=...` skips
+typing it.
 
-```erb
-<%= form_with model: @user, url: join_invitation_path(params[:token]),
-      data: { controller: "passkey-signup", passkey_signup_options_url_value: invitation_passkey_options_path(params[:token]) } do |f| %>
-  ...name and email fields...
-  <%= render "hearth_auth/signup/credentials", form: f %>
-  <%= f.submit "Join", data: { passkey_signup_target: "submit", passkey_label: "Join with a passkey", password_label: "Join" } %>
-  <button type="button" class="btn btn-quiet" data-passkey-signup-target="toggle" data-action="passkey-signup#toggle" hidden>Use a password instead</button>
-<% end %>
+The gem's setup makes the account and sets `admin` if the User has it. To
+make a group along with it (a household, a budget), subclass the controller
+and fill in the hooks you need:
+
+```ruby
+# config/routes.rb
+hearth_auth_routes controllers: { setup: "setup", invitations: "invitations" }
+post "setup/restore", to: "setup#restore", as: :setup_restore   # your own extra actions
+
+# app/controllers/setup_controller.rb
+class SetupController < HearthAuth::SetupController
+  private
+
+  def new_signup_user(attributes = {})          # the form's defaults
+    User.new({ color: User.suggested_color }.merge(attributes))
+  end
+
+  def prepare_first_account(user)               # before it's validated
+    super                                       # admin = true
+    user.organizer = true
+  end
+
+  def after_first_account(user)                 # after it's saved, same transaction
+    household = Household.new(name: params[:household_name].to_s.strip.presence || "Home")
+    return false unless household.save          # false (with an error on user) undoes it all
+    user.household_memberships.create!(household: household)
+  end
+
+  def after_setup_path = root_path
+end
 ```
 
+Its page is `hearth_auth/setup/show`. Put the group's field in
+`app/views/hearth_auth/setup/_group_fields.html.erb` (at the top of the
+form) and anything under the form, like a backup restore, in
+`_after_form.html.erb`. The heading, intro and notice are the
+`hearth_auth.setup` locale keys.
+
 ### 8. Invitations
+
+`hearth_auth_routes` also draws the invitation links
+(`/invitations/:token`, `.../join`, `.../accept`, `.../passkey_options`).
+The gem handles each case:
+
+- someone new makes an account (passkey or password) and joins;
+- someone signed in confirms and joins, if the invitation is open or sent
+  to their address;
+- someone who already has an account is sent to sign in, and brought back;
+- a used, expired or unknown link gets a page that says so.
+
+The model:
 
 ```ruby
 class Invitation < ApplicationRecord
   include HearthAuth::Invitable
-  invitation_group :space   # or :household: what people join; emails use its `name`
+  invitation_group :space   # or :household: what people join; pages and emails use its `name`
 end
 ```
 
@@ -241,14 +275,72 @@ This gives you token digests, expiry, `accept!` (single use, even if two
 joins arrive at once), `rotate_token!`, `pending?`, `status`,
 `existing_user` and `open_link?`. It needs the columns `token`, `email`,
 `note`, `invited_by_id`, `expires_at`, `accepted_at` and the group's foreign
-key.
+key. The group can be optional: an invitation without one is "to the app",
+and your `join_group` can make a new group.
+
+The controller subclass says how someone joins:
+
+```ruby
+class InvitationsController < HearthAuth::InvitationsController
+  private
+
+  def find_invitation(raw_token)        # preload what your pages show
+    Invitation.includes(:household, :invited_by).find_by_raw_token(raw_token)
+  end
+
+  def prepare_invited_user(user)        # new accounts, before validation
+    user.space = @invitation.space
+  end
+
+  def join_group(user)                  # same transaction as accepting; false undoes it
+    HouseholdMembership.find_or_create_by!(user: user, household: @invitation.household)
+  end
+
+  def after_join(user)                  # after it worked
+    session[:current_household_id] = @invitation.household_id
+  end
+
+  def accept_signed_in? = false         # one group per account: signed-in people are asked to sign out
+  def after_join_path(user) = root_path
+  def join_notice(user) = "Welcome to #{@invitation.household.name}!"
+end
+```
+
+Its pages are `hearth_auth/invitations/show` (the join form), `accept`,
+`sign_in_first`, `signed_in` and `invalid`. Override `_intro.html.erb` to
+say what your app is for, and `_group_fields.html.erb` for fields on the
+join and accept forms. The words are the `hearth_auth.invitations` locale keys.
+
+### Sign-up forms
+
+Setup and the join page share their account fields. The gem asks for a
+name (`display_name`), email, and a passkey or password. For other fields,
+list them and override the partials:
+
+```ruby
+config.signup_fields = [ :first_name, :last_name, :color ]
+```
+
+- `app/views/hearth_auth/signup/_name_fields.html.erb`: before the email
+  (first and last name, say)
+- `app/views/hearth_auth/signup/_profile_fields.html.erb`: after the
+  password (a color picker, say)
+
+Both get `form`. Passkeys are labeled with the User's `full_name`, else
+`display_name`, else the email.
+
+### Making and sending invitations
 
 To make and send invitations, include `HearthAuth::SendsInvitations` in the
 controller and call `issue_invitation(invitation)` or
 `reissue_invitation(invitation)`. If email is set up, the invitation is
 emailed with `HearthAuth::InvitationMailer`. Either way the link is put in
 `flash[:invite_link]` for copying, and `flash[:notice]` says what happened.
-It needs an `invitation_url(token)` route.
+
+To build a join flow of your own instead, `HearthAuth::Signup` has the
+passkey-or-password parts: `render_signup_passkey_options(user)`,
+`attach_signup_passkey(user)` and `signup_params`. Draw routes with
+`invitations: false` (or `setup: false`).
 
 ### 9. Tests in your app
 
@@ -264,7 +356,7 @@ end
 `HearthAuth::Test::FakeAuthenticator` is a software passkey: a real key pair
 that produces the same JSON a browser sends.
 
-## Moving an existing app over (Wishlists, Whereabouts)
+## Moving an existing app over (Wishlists, Whereabouts, Wherewithal)
 
 The gem reads and writes the same tables, columns, session keys and digests
 the apps already use. Passkeys, two-step secrets, recovery codes, sessions
@@ -273,10 +365,13 @@ and remembered devices all keep working, and nobody has to sign in again.
 1. Add the gem and run `bin/rails generate hearth_auth:install`. The
    migration it writes changes nothing in these apps, so you can run it or
    delete it.
-2. `config/routes.rb`: replace `devise_for :users ...` and the four
-   `users/two_factor` and `users/passkey` routes with `hearth_auth_routes`.
-   In `namespace :account`, delete the `password`, `passkeys`, `two_factor`
-   and `recovery_codes` lines and keep `root` and `profile`.
+2. `config/routes.rb`: replace `devise_for :users ...`, the four
+   `users/two_factor` and `users/passkey` routes, and the setup and
+   `invitations/:token` routes with
+   `hearth_auth_routes controllers: { setup: "setup", invitations: "invitations" }`.
+   Keep `setup/restore`. In `namespace :account`, delete the `password`,
+   `passkeys`, `two_factor` and `recovery_codes` lines and keep `root` and
+   `profile`.
 3. `User`: replace the `devise` line with `include HearthAuth::Authenticatable`.
    Delete what the gem now provides: `RECOVERY_CODE_COUNT`, `encrypts
    :otp_secret`, `serialize :otp_recovery_codes`, `has_many :passkeys`,
@@ -303,18 +398,25 @@ and remembered devices all keep working, and nobody has to sign in again.
 6. `ApplicationController`: delete `relying_party`, `start_ceremony`,
    `finish_ceremony`, `credential_param`, `render_json_error` and
    `rate_limited_json` once nothing else uses them.
-7. In `SetupController` and `InvitationsController`, replace
-   `include AccountSignup` with `include HearthAuth::Signup`, and move
-   `signup_params` (the fields your sign-up form permits) into those
-   controllers or a small concern of your own. Replace
-   `shared/signup_credentials` with `hearth_auth/signup/credentials` in their
-   views. Replace Wishlists' `SendsInvitations` with
-   `HearthAuth::SendsInvitations`.
+7. Setup and invitations: see [First-run setup](#7-first-run-setup) and
+   [Invitations](#8-invitations).
+   - `SetupController < HearthAuth::SetupController` and
+     `InvitationsController < HearthAuth::InvitationsController`, keeping
+     only the hooks (making the group, joining it) and `restore`.
+   - `ApplicationController`: replace `before_action :require_setup` and
+     its method with `include HearthAuth::SetupGate`.
+   - Delete `app/views/setup/` and `app/views/invitations/`. Move the
+     group's field, the restore card, the invitation intro and the name and
+     color fields into the partials under `app/views/hearth_auth/`.
+   - Delete `config/initializers/setup_code.rb`, `lib/tasks/setup.rake` and
+     `AppSettings`' `setup_code`, `setup_code_required?` and
+     `valid_setup_code?`.
+   - Set `config.signup_fields` to what `signup_params` permitted.
+   - Replace Wishlists' `SendsInvitations` with `HearthAuth::SendsInvitations`.
 8. The account page: replace its passkeys, password and two-step sections
    with `render "hearth_auth/account/security", user: @user`.
-9. Rename what's left: `Totp` becomes `HearthAuth::Totp` (in `AppSettings`'
-   setup code), and `WebAuthn` becomes `HearthAuth::WebAuthn`. `Passkey`
-   keeps its name.
+9. Rename what's left: `Totp` becomes `HearthAuth::Totp`, and `WebAuthn`
+   becomes `HearthAuth::WebAuthn`. `Passkey` keeps its name.
 10. `package.json` and `controllers/index.js`: see [JavaScript](#6-javascript).
 11. The wording each app had: put it in `config/locales/en.yml`, for example
     for Wishlists:

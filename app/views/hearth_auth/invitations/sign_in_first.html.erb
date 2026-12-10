@@ -1,0 +1,7 @@
+<% group = hearth_auth_invitation_group_name(@invitation) %>
+<% content_for :title, t("hearth_auth.invitations.join_title", group: group) %>
+<h1><%= t("hearth_auth.invitations.sign_in_first_heading") %></h1>
+<p class="page-intro">
+  <%= t("hearth_auth.invitations.sign_in_first_intro_html", email: @invitation.email, group: group) %>
+</p>
+<%= link_to t("hearth_auth.sessions.title"), new_user_session_path, class: "btn btn-primary" %>

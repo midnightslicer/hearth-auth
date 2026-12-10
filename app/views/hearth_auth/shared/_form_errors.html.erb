@@ -1,0 +1,10 @@
+<%# A form's errors, in Hearth's alert style. Locals: object. %>
+<% if object.errors.any? %>
+  <div class="flash-alert" role="alert">
+    <ul>
+      <% object.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>

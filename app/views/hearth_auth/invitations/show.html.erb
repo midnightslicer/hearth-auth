@@ -1,0 +1,23 @@
+<% group = hearth_auth_invitation_group_name(@invitation) %>
+<% content_for :title, t("hearth_auth.invitations.join_title", group: group) %>
+<h1><%= t("hearth_auth.invitations.join_title", group: group) %></h1>
+<%= render "hearth_auth/invitations/intro", invitation: @invitation, group: group %>
+<% if @invitation.note.present? %>
+  <blockquote><%= @invitation.note %></blockquote>
+<% end %>
+
+<%= render "hearth_auth/shared/form_errors", object: @user %>
+
+<div class="form-card">
+  <%= form_with model: @user, url: join_invitation_path(params[:token]), method: :post,
+                data: { controller: "passkey-signup", passkey_signup_options_url_value: invitation_passkey_options_path(params[:token]) } do |f| %>
+    <%= render "hearth_auth/invitations/group_fields", form: f, invitation: @invitation %>
+    <%= render "hearth_auth/signup/name_fields", form: f %>
+    <%= render "hearth_auth/signup/email_field", form: f, fixed: @invitation.email %>
+    <%= render "hearth_auth/signup/credentials", form: f %>
+    <%= render "hearth_auth/signup/profile_fields", form: f %>
+    <%= render "hearth_auth/signup/submit", form: f, label: t("hearth_auth.invitations.join"),
+                                            passkey_label: t("hearth_auth.invitations.join_passkey") %>
+  <% end %>
+  <p class="devise-links"><small><%= t("hearth_auth.invitations.have_account_html", sign_in: link_to(t("hearth_auth.sessions.title"), new_user_session_path)) %></small></p>
+</div>

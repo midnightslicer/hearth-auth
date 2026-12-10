@@ -48,6 +48,14 @@ module HearthAuth
     # How long an invitation link works.
     attr_accessor :invitation_ttl
 
+    # The User fields the setup and invitation forms may set, besides email
+    # and password (which are always allowed).
+    attr_accessor :signup_fields
+
+    # Boolean or lambda: does /setup ask for the code printed in the server
+    # log? Off in development, so a fresh checkout sets up in one step.
+    attr_accessor :setup_code_required
+
     # How many recovery codes are issued at a time.
     attr_accessor :recovery_code_count
 
@@ -64,6 +72,8 @@ module HearthAuth
       @email_sign_in_ttl = 20.minutes
       @handed_sign_in_link_ttl = 1.day
       @invitation_ttl = 7.days
+      @signup_fields = [ :display_name ]
+      @setup_code_required = -> { !Rails.env.development? }
       @recovery_code_count = 10
     end
   end

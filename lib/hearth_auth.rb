@@ -7,6 +7,7 @@ require "hearth_auth/web_authn"
 require "hearth_auth/web_authn/cbor"
 require "hearth_auth/web_authn/cose_key"
 require "hearth_auth/web_authn/relying_party"
+require "hearth_auth/setup_code"
 require "hearth_auth/routes"
 require "hearth_auth/engine"
 

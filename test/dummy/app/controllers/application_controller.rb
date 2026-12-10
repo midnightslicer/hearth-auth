@@ -1,4 +1,6 @@
 class ApplicationController < ActionController::Base
+  include HearthAuth::SetupGate
+
   before_action :set_current_context
 
   private

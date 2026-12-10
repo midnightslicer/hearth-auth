@@ -1,0 +1,26 @@
+<% content_for :title, t("hearth_auth.setup.title") %>
+<h1><%= t("hearth_auth.setup.unlock_heading", app: hearth_auth_app_name) %></h1>
+<p class="page-intro"><%= t("hearth_auth.setup.unlock_intro") %></p>
+
+<div class="form-card">
+  <%= form_with url: setup_unlock_path, method: :post do |f| %>
+    <div class="form-field">
+      <%= f.label :code, t("hearth_auth.setup.code_label") %>
+      <%= f.text_field :code, autofocus: true, autocomplete: "off", spellcheck: false, required: true,
+                              class: "code-input", placeholder: "abcd-efgh-ijkl-mnop" %>
+    </div>
+    <div class="form-actions">
+      <%= f.submit t("hearth_auth.setup.continue"), class: "btn btn-primary" %>
+    </div>
+  <% end %>
+
+  <details class="help-details">
+    <summary><%= t("hearth_auth.setup.where") %></summary>
+    <p><%= t("hearth_auth.setup.where_intro", server: HearthAuth::SetupCode.server_name) %></p>
+    <ul>
+      <li>Docker Compose: <code>docker compose exec web bin/rails setup:code</code></li>
+      <li>Kamal: <code>bin/kamal app exec "bin/rails setup:code"</code></li>
+      <li><%= t("hearth_auth.setup.anywhere_else") %> <code>bin/rails setup:code</code></li>
+    </ul>
+  </details>
+</div>
