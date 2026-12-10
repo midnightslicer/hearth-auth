@@ -1,6 +1,8 @@
 module HearthAuth
   # Account creation for your setup wizard and invitation links. People can
-  # sign up with a passkey (no password at all) or a password.
+  # sign up with a passkey (no password at all), a password, or, where the
+  # app sends email, emailed sign-in links only (no password or passkey).
+  # The form's `sign_in_with` says which; #attach_signup_credentials reads it.
   #
   # The passkey path is two requests: an options action validates the
   # profile fields first (so a typo doesn't leave an orphaned passkey on the
@@ -18,14 +20,43 @@ module HearthAuth
   #
   #     def join
   #       @user = build_user
-  #       if attach_signup_passkey(@user) && @user.save ...
+  #       if attach_signup_credentials(@user) && @user.save ...
   #     end
   #   end
   module Signup
     extend ActiveSupport::Concern
     include PasskeyCeremony
 
+    included do
+      helper_method :email_only_signup?
+    end
+
     private
+
+    # Whether the form offers "Email me a link each time": only while the app
+    # can send email, and only where #offer_email_only_signup? says so.
+    def email_only_signup?
+      HearthAuth.email_sign_in_enabled? && offer_email_only_signup?
+    end
+
+    # Hook: false to never offer an email-only account on this form.
+    def offer_email_only_signup?
+      true
+    end
+
+    # How the new account will sign in: emailed links only (`sign_in_with`
+    # is "email"), a passkey (a `passkey_credential` was sent) or a password.
+    # Returns false, with an error on the user, if a passkey doesn't verify.
+    def attach_signup_credentials(user)
+      if params[:sign_in_with] == "email" && email_only_signup?
+        user.signing_up_with_email = true
+        user.password = nil
+        user.encrypted_password = "" # Devise keeps the digest of a password the form sent
+        true
+      else
+        attach_signup_passkey(user)
+      end
+    end
 
     def render_signup_passkey_options(user)
       user.signing_up_with_passkey = true

@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.3.1 (unreleased)
+
+New people can sign up to sign in with emailed links only: no password,
+no passkey.
+
+- Sign-up forms ask "How you'll sign in": a passkey (the default where it
+  works), "A link we email you", or a password. The emailed-link choice
+  shows on the join page while email sign-in is offered, never on setup
+  (`offer_email_only_signup?`, a controller hook).
+- `HearthAuth::Signup#attach_signup_credentials` replaces
+  `attach_signup_passkey` in the gem's controllers (the old method is
+  still there).
+- `User#sign_in_methods_count` counts emailed links while they're offered,
+  so a last passkey can be removed.
+- The account page's password section tells email-only people they don't
+  need one.
+
+Apps that override `hearth_auth/signup/_credentials` or `_submit` should
+copy the gem's new versions: the "Use a password instead" button is gone.
+No database change.
+
 ## 0.3.0 (2026-12-10)
 
 First-run setup and invitation links move into the gem, so an app keeps

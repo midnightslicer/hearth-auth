@@ -1,9 +1,6 @@
-<%# The submit button, labeled for a passkey or a password, and the switch
-    between them. Locals: form, label, passkey_label. %>
+<%# The submit button, labeled for a passkey or for the other ways to sign
+    in (the choice is in _credentials). Locals: form, label, passkey_label. %>
 <div class="form-actions">
   <%= form.submit label, class: "btn btn-primary",
                   data: { passkey_signup_target: "submit", passkey_label: passkey_label, password_label: label } %>
-  <button type="button" class="btn btn-quiet" data-passkey-signup-target="toggle" data-action="passkey-signup#toggle" hidden>
-    <%= t("hearth_auth.signup.use_password") %>
-  </button>
 </div>

@@ -43,7 +43,7 @@ module HearthAuth
     def create
       @user = build_first_user
 
-      if attach_signup_passkey(@user) && create_first_account
+      if attach_signup_credentials(@user) && create_first_account
         session.delete(:setup_unlocked)
         sign_in(:user, @user)
         redirect_to after_setup_path, notice: I18n.t("hearth_auth.setup.done"), status: :see_other
@@ -76,6 +76,12 @@ module HearthAuth
 
     def after_setup_path
       root_path
+    end
+
+    # The first admin needs a password or a passkey: with email-only sign-in,
+    # a broken mail setting would leave nobody able to make a sign-in link.
+    def offer_email_only_signup?
+      false
     end
 
     # -------------------------------------------------------------------------

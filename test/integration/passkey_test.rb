@@ -104,6 +104,7 @@ class PasskeyTest < ActionDispatch::IntegrationTest
   end
 
   test "the last way to sign in can't be removed" do
+    HearthAuth.config.email_enabled = false # emailed links would be another way
     @member.update_column(:encrypted_password, "")
     sign_in @member
     register_passkey
@@ -115,6 +116,8 @@ class PasskeyTest < ActionDispatch::IntegrationTest
     register_passkey
     delete account_passkey_path(passkey)
     assert_not Passkey.exists?(passkey.id)
+  ensure
+    HearthAuth.config.email_enabled = true
   end
 
   test "someone else's passkey can't be removed or renamed" do

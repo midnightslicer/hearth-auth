@@ -25,6 +25,15 @@ class SetupTest < ActionDispatch::IntegrationTest
     assert_select "input[type=password][data-passkey-signup-target=password]"
   end
 
+  test "the first admin can't be email-only: a mail problem would lock everyone out" do
+    get setup_path
+    assert_select "input[type=radio][value=email]", false
+    post setup_path, params: { sign_in_with: "email", group_name: "The Smiths",
+                               user: { display_name: "Alex", email: "alex@example.com" } }
+    assert_response :unprocessable_content
+    assert_not User.exists?
+  end
+
   test "makes the first account as an admin, with the app's group, and signs in" do
     post setup_path, params: { group_name: "The Smiths",
                                user: { display_name: "Alex", email: "alex@example.com", password: "a-long-password", color: "red" } }

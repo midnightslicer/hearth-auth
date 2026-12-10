@@ -37,7 +37,7 @@ module HearthAuth
     # A new account.
     def join
       @user = build_invited_user
-      if attach_signup_passkey(@user) && create_member
+      if attach_signup_credentials(@user) && create_member
         sign_in(:user, @user)
         after_join(@user)
         redirect_to after_join_path(@user), notice: join_notice(@user), status: :see_other

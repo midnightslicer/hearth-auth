@@ -36,6 +36,16 @@ class AccountTest < ActionDispatch::IntegrationTest
     assert_equal "Password set.", flash[:notice]
   end
 
+  test "a last passkey can go while emailed sign-in links are offered" do
+    @member.update_column(:encrypted_password, "")
+    register_passkey
+    passkey = @member.passkeys.sole
+
+    delete account_passkey_path(passkey)
+    assert_equal I18n.t("hearth_auth.passkeys.removed"), flash[:notice]
+    assert_not Passkey.exists?(passkey.id)
+  end
+
   test "the sign-in page offers a passkey and the app's wording" do
     sign_out @member
     get new_user_session_path

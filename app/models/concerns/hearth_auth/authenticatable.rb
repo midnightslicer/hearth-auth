@@ -24,8 +24,9 @@ module HearthAuth
       has_many :passkeys, dependent: :destroy
       has_many :sign_in_links, class_name: "HearthAuth::SignInLink", dependent: :delete_all
 
-      # Set when an account is created with a passkey instead of a password.
-      attr_accessor :signing_up_with_passkey
+      # Set when an account is created with a passkey, or to sign in with
+      # emailed links only, instead of a password.
+      attr_accessor :signing_up_with_passkey, :signing_up_with_email
 
       # A new password also stops every "remember me" cookie (Devise's
       # remember_token outlives it otherwise); sessions end with the salt.
@@ -39,8 +40,9 @@ module HearthAuth
     end
 
     # Ways left to sign in; used to stop someone removing their last one.
+    # Emailed sign-in links count while the app offers them.
     def sign_in_methods_count
-      (password_set? ? 1 : 0) + passkeys.count
+      (password_set? ? 1 : 0) + passkeys.count + (HearthAuth.email_sign_in_enabled? ? 1 : 0)
     end
 
     def webauthn_handle
@@ -135,9 +137,10 @@ module HearthAuth
         devise_mailer.send(notification, self, *args).deliver_later
       end
 
-      # Devise :validatable hook. Passkey sign-ups have no password to validate.
+      # Devise :validatable hook. Passkey and email-only sign-ups have no
+      # password to validate.
       def password_required?
-        return false if signing_up_with_passkey && password.blank?
+        return false if (signing_up_with_passkey || signing_up_with_email) && password.blank?
 
         super
       end

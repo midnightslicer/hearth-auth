@@ -104,7 +104,14 @@ en:
       email: "Email"
       email_hint: "For signing in and password resets. You can change it later on your account page."
       email_fixed_hint: "The address your invitation went to. Rather use another? You can change it on your account page once you're in."
-      use_password: "Use a password instead"
+      choice_legend: "How you'll sign in"
+      choice_passkey: "A passkey"
+      choice_passkey_hint: "Face ID, a fingerprint or your device PIN"
+      choice_email: "A link we email you"
+      choice_email_hint: "Nothing to remember: check your email each time"
+      choice_password: "A password"
+      choice_password_hint: "Type it in each time"
+      email_only_hint: "To sign in, choose “Email me a sign-in link” and tap the link we send to this address. You can add a passkey or a password later on your account page."
 
     # First-run setup (/setup). Apps override heading and intro to say what
     # the first account sets up.

@@ -14,6 +14,31 @@
 .sign-in-options { display: grid; gap: 0.75rem; }
 .sign-in-options .devise-links { margin-top: 0.5rem; }
 
+/* ---------- Sign-up: how the new account signs in ---------- */
+/* A passkey, a link emailed each time, or a password, as radio cards. */
+.sign-in-choice { border: 0; padding: 0; margin: 0 0 1.125rem; min-width: 0; display: grid; gap: 0.5rem; }
+.sign-in-choice > legend {
+  font-size: 0.875rem;
+  font-weight: 600;
+  margin-bottom: 0.375rem;
+  padding: 0;
+  color: var(--text);
+}
+.sign-in-choice > label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--tap);
+  padding: 0.625rem 0.875rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sign-in-choice > label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.sign-in-choice input[type="radio"] { flex: none; margin: 0; }
+.sign-in-choice small { display: block; font-weight: 400; color: var(--text-muted); }
+
 /* ---------- Passkeys ---------- */
 .passkey-choice { margin-bottom: 1.125rem; }
 .passkey-hint {

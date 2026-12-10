@@ -18,8 +18,9 @@ What you get:
   The server half is our own, on OpenSSL; there's no WebAuthn gem.
 - **Sign in with email**: "Email me a sign-in link" sends a link that signs
   in with one tap, plus a six-digit code for when the email is read on a
-  different device. No password or passkey to remember. An admin can also
-  make a sign-in link to hand over by text, for servers without email.
+  different device. No password or passkey to remember: people who join
+  can choose to sign in this way only. An admin can also make a sign-in
+  link to hand over by text, for servers without email.
 - **Two-step verification**: authenticator-app codes (TOTP), an inline SVG QR
   code to set it up, ten single-use recovery codes.
 - **Password reset** by email, or a link an admin hands over when the server
@@ -291,7 +292,8 @@ form) and anything under the form, like a backup restore, in
 (`/invitations/:token`, `.../join`, `.../accept`, `.../passkey_options`).
 The gem handles each case:
 
-- someone new makes an account (passkey or password) and joins;
+- someone new makes an account (a passkey, emailed links only, or a
+  password) and joins;
 - someone signed in confirms and joins, if the invitation is open or sent
   to their address;
 - someone who already has an account is sent to sign in, and brought back;
@@ -349,8 +351,22 @@ join and accept forms. The words are the `hearth_auth.invitations` locale keys.
 ### Sign-up forms
 
 Setup and the join page share their account fields. The gem asks for a
-name (`display_name`), email, and a passkey or password. For other fields,
-list them and override the partials:
+name (`display_name`), email, and how the person will sign in:
+
+- **a passkey**, the default where the browser can make one;
+- **a link we email you**, with no password or passkey at all. Offered on
+  the join page while email sign-in is (`email_enabled` and
+  `email_sign_in`). Never on setup: if the first admin could only sign in
+  by email, a broken mail setting would leave nobody able to make them a
+  link. A controller's `offer_email_only_signup?` hook (true, false on
+  setup) changes that;
+- **a password**.
+
+People can add a passkey or password later on the account page. While
+email sign-in is offered, it counts as a way to sign in, so someone can
+remove their last passkey.
+
+For other fields, list them and override the partials:
 
 ```ruby
 config.signup_fields = [ :first_name, :last_name, :color ]
@@ -373,8 +389,10 @@ emailed with `HearthAuth::InvitationMailer`. Either way the link is put in
 `flash[:invite_link]` for copying, and `flash[:notice]` says what happened.
 
 To build a join flow of your own instead, `HearthAuth::Signup` has the
-passkey-or-password parts: `render_signup_passkey_options(user)`,
-`attach_signup_passkey(user)` and `signup_params`. Draw routes with
+sign-up parts: `render_signup_passkey_options(user)`,
+`attach_signup_credentials(user)` (a passkey, emailed links only or a
+password, from the form's `sign_in_with`), `email_only_signup?` and
+`signup_params`. Draw routes with
 `invitations: false` (or `setup: false`).
 
 ### 10. Tests in your app
