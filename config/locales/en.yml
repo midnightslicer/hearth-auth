@@ -9,12 +9,16 @@ en:
       sign_in: "Too many sign-in attempts. Wait a few minutes and try again."
       sign_in_again: "Too many attempts. Wait a few minutes and sign in again."
       password_reset: "Too many reset requests. Wait a few minutes and try again."
+      email_sign_in: "Too many sign-in emails asked for. Wait a few minutes and try again, or use the email you already have."
 
     sessions:
       title: "Sign in"
       submit: "Sign in"
       passkey_button: "Sign in with a passkey"
       remember_me: "Keep me signed in on this device"
+      or: "or"
+      email_button: "Email me a sign-in link"
+      email_hint: "No password needed. We'll email you a link that signs you in."
       # Who to ask: Wishlists says "your family's organizer", Whereabouts
       # "whoever runs this board".
       no_account: "New here? Accounts are by invitation; ask whoever runs this app for a link."
@@ -24,8 +28,47 @@ en:
       forgot_intro: "We'll email you a link to set a new one."
       forgot_no_email: "Email isn't set up here yet, so ask your admin for a password reset link (Admin, People)."
       send_instructions: "Send reset instructions"
+      email_sign_in: "Skip the password: email me a sign-in link"
       changed: "Password changed."
       set: "Password set."
+
+    # "Email me a sign-in link", and the page for typing the emailed code.
+    email_sign_in:
+      title: "Sign in with email"
+      intro: "Enter your email and we'll send you a link that signs you in. No password needed."
+      send: "Email me a sign-in link"
+      back: "Back to sign in"
+      blank_email: "Enter the email address you use here."
+      check_title: "Check your email"
+      check_intro_html: "If <strong>%{email}</strong> has an account here, we've just emailed it a sign-in link. Open the email and tap the <strong>Sign in</strong> button."
+      code_intro: "Reading your email on a different phone or computer? Type the 6-digit code from the email here instead."
+      code_label: "Code from the email"
+      submit: "Sign in"
+      wrong_code: "That code didn't work. Check it against the newest email, or tap the button in the email instead."
+      not_arrived: "Nothing yet? It can take a minute or two, so check your spam or junk folder too. The link and code work for %{expires_in}."
+      send_again: "Send another email"
+      start_again: "Enter your email again and we'll send you a new sign-in link."
+      "off": "Sign-in by email isn't available here. Sign in with your password or passkey, or ask your admin for help."
+      signed_in: "Signed in."
+
+    # Opening a sign-in link, emailed or handed over by an admin.
+    sign_in_links:
+      title: "Sign in to %{app}"
+      intro_html: "You're signing in as <strong>%{email}</strong>."
+      submit: "Sign in"
+      not_you: "Not you? Close this page; nothing happens unless you tap Sign in."
+      expired: "That sign-in link has expired or was already used. Sign in below, or ask for a new link."
+
+    sign_in_mailer:
+      subject: "Your sign-in link for %{app}"
+      heading: "Sign in to %{app}"
+      intro: "Tap the button below to sign in. No password needed."
+      intro_text: "Open this link to sign in. No password needed:"
+      button: "Sign in to %{app}"
+      paste: "Or paste this link into your browser:"
+      code: "Signing in on a different phone or computer? Type this code there instead:"
+      expiry: "The link and code work once, for the next %{expires_in}."
+      ignore: "Didn't ask to sign in? You can ignore this email. Nobody can sign in without it."
 
     two_factor:
       signed_in: "Signed in."

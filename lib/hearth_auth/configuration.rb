@@ -34,6 +34,17 @@ module HearthAuth
     # verification (Devise would sign the person straight in).
     attr_accessor :skip_before_password_sign_in
 
+    # Boolean or lambda: offer "Email me a sign-in link" on the sign-in page.
+    # Only shown while email_enabled is true as well.
+    attr_accessor :email_sign_in
+
+    # How long an emailed sign-in link and its code work.
+    attr_accessor :email_sign_in_ttl
+
+    # How long a sign-in link an admin makes to hand over works
+    # (User#generate_sign_in_link_token!).
+    attr_accessor :handed_sign_in_link_ttl
+
     # How long an invitation link works.
     attr_accessor :invitation_ttl
 
@@ -49,6 +60,9 @@ module HearthAuth
       @parent_mailer = "ApplicationMailer"
       @account_template = "account/profiles/show"
       @skip_before_password_sign_in = [ :set_current_context ]
+      @email_sign_in = true
+      @email_sign_in_ttl = 20.minutes
+      @handed_sign_in_link_ttl = 1.day
       @invitation_ttl = 7.days
       @recovery_code_count = 10
     end

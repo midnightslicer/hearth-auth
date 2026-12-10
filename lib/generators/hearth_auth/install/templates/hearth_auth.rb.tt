@@ -18,6 +18,13 @@ HearthAuth.configure do |config|
   # Filters that look up current_user, skipped on password sign-in.
   # config.skip_before_password_sign_in = [ :set_current_context ]
 
+  # "Email me a sign-in link" on the sign-in page, while email is set up, and
+  # how long its link and code work. An admin's handed-over link
+  # (User#generate_sign_in_link_token!) lasts handed_sign_in_link_ttl.
+  # config.email_sign_in = true
+  # config.email_sign_in_ttl = 20.minutes
+  # config.handed_sign_in_link_ttl = 1.day
+
   # config.invitation_ttl = 7.days
   # config.recovery_code_count = 10
 end

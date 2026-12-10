@@ -1,0 +1,18 @@
+<% content_for :title, t("hearth_auth.email_sign_in.title") %>
+<h1><%= t("hearth_auth.email_sign_in.title") %></h1>
+<p class="page-intro"><%= t("hearth_auth.email_sign_in.intro") %></p>
+
+<div class="form-card">
+  <%= form_with scope: :user, url: user_email_sign_in_path, method: :post do |f| %>
+    <div class="form-field">
+      <%= f.label :email %>
+      <%= f.email_field :email, value: @email, autofocus: true, autocomplete: "username", required: true %>
+    </div>
+    <div class="form-actions">
+      <%= f.button t("hearth_auth.email_sign_in.send"), type: "submit", class: "btn btn-primary btn-block" %>
+    </div>
+  <% end %>
+  <div class="devise-links">
+    <p><%= link_to t("hearth_auth.email_sign_in.back"), new_user_session_path %></p>
+  </div>
+</div>

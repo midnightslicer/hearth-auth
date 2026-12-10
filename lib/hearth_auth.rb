@@ -10,9 +10,9 @@ require "hearth_auth/web_authn/relying_party"
 require "hearth_auth/routes"
 require "hearth_auth/engine"
 
-# Sign-in for Hearth apps: passwords (Devise), passkeys, two-step
-# verification with recovery codes, invitation links and passkey-or-password
-# sign-up. See README.md for installing it into an app.
+# Sign-in for Hearth apps: passwords (Devise), passkeys, emailed sign-in
+# links and codes, two-step verification with recovery codes, invitation
+# links and passkey-or-password sign-up. See README.md for installing it into an app.
 module HearthAuth
   class << self
     def config
@@ -33,6 +33,12 @@ module HearthAuth
     # when it can't (ask an admin for a link), and invitations aren't emailed.
     def email_enabled?
       config.email_enabled.respond_to?(:call) ? config.email_enabled.call : config.email_enabled
+    end
+
+    # Whether the sign-in page offers an emailed link and code.
+    def email_sign_in_enabled?
+      enabled = config.email_sign_in.respond_to?(:call) ? config.email_sign_in.call : config.email_sign_in
+      enabled && email_enabled? ? true : false
     end
 
     # Host and protocol for links in emails (invitations), so they never

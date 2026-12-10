@@ -11,6 +11,10 @@ What you get:
 - **Passkeys**: sign in from the email field's autofill or a button, add and
   rename them on the account page, sign up with one instead of a password.
   The server half is our own, on OpenSSL; there's no WebAuthn gem.
+- **Sign in with email**: "Email me a sign-in link" sends a link that signs
+  in with one tap, plus a six-digit code for when the email is read on a
+  different device. No password or passkey to remember. An admin can also
+  make a sign-in link to hand over by text, for servers without email.
 - **Two-step verification**: authenticator-app codes (TOTP), an inline SVG QR
   code to set it up, ten single-use recovery codes.
 - **Password reset** by email, or a link an admin hands over when the server
@@ -89,8 +93,8 @@ Rails.application.routes.draw do
 end
 ```
 
-`hearth_auth_routes` draws sign-in, password reset, the two-step step and
-passkey sign-in (`/users/...`), plus the account security actions
+`hearth_auth_routes` draws sign-in, password reset, the two-step step,
+passkey sign-in and email sign-in (`/users/...`), plus the account security actions
 (`/account/password`, `/account/passkeys`, `/account/two_factor`,
 `/account/recovery_codes`). The paths and route names are the same ones
 Wishlists and Whereabouts used. Pass `account: false` to draw only the
@@ -108,6 +112,9 @@ HearthAuth.configure do |config|
   config.account_parent_controller = "Account::BaseController"     # share its filters with the security pages
   config.account_template = "account/profiles/show"                # re-rendered when a password change fails
   config.skip_before_password_sign_in = [ :set_current_context ]   # filters that call current_user
+  config.email_sign_in = true                                      # "Email me a sign-in link" (needs email_enabled)
+  config.email_sign_in_ttl = 20.minutes                            # how long an emailed link and code work
+  config.handed_sign_in_link_ttl = 1.day                           # how long an admin's handed-over link works
   config.invitation_ttl = 7.days
   config.recovery_code_count = 10
 end
@@ -116,6 +123,34 @@ end
 When a password change fails, the gem calls your account controller's
 `load_account_page` (if there is one), puts the failed user in `@user`, and
 renders `account_template` so the errors show next to the form.
+
+### Sign in with email
+
+For people who find passwords and passkeys hard. The sign-in page has an
+"Email me a sign-in link" button under the password form; it uses the email
+already typed, so there's nothing else to fill in. The email has:
+
+- a **Sign in** button. It opens a page with one more **Sign in** button,
+  because some email services open every link in a message to scan it, and
+  that would use up a single-use link before the person saw it;
+- a **six-digit code**, for reading email on a phone while signing in on a
+  tablet or computer. Codes only work in the browser that asked for them,
+  and each can be guessed five times.
+
+Links and codes work once, for `email_sign_in_ttl`. Up to three can be live
+at once, so a second or third email still works if the first was slow to
+arrive; signing in with any of them uses up the rest. Two-step verification,
+if on, is still asked for. The pages say the same thing whether or not an
+email has an account. "Sign out everywhere", resetting sign-in security and
+changing email all cancel unused links.
+
+It's only offered while `email_enabled` is true. Without email, an admin can
+make a link to text or hand over, like a password reset link:
+
+```ruby
+token = user.generate_sign_in_link_token!          # works once, for handed_sign_in_link_ttl
+user_sign_in_link_url(token: token, **HearthAuth.url_options)
+```
 
 `skip_before_password_sign_in` matters. If any `before_action` calls
 `current_user` before the password check, Devise signs the person in, and

@@ -7,8 +7,9 @@ module HearthAuth
   #
   # It calls Devise for you (database_authenticatable, recoverable,
   # rememberable, validatable; no registerable: accounts come only from setup
-  # and invitations) and adds passkeys, two-step verification with recovery
-  # codes, and "sign out everywhere". Columns: see the install migration.
+  # and invitations) and adds passkeys, sign-in links, two-step verification
+  # with recovery codes, and "sign out everywhere". Columns: see the install
+  # migration.
   module Authenticatable
     extend ActiveSupport::Concern
 
@@ -21,6 +22,7 @@ module HearthAuth
       serialize :otp_recovery_codes, coder: JSON
 
       has_many :passkeys, dependent: :destroy
+      has_many :sign_in_links, class_name: "HearthAuth::SignInLink", dependent: :delete_all
 
       # Set when an account is created with a passkey instead of a password.
       attr_accessor :signing_up_with_passkey
@@ -28,6 +30,8 @@ module HearthAuth
       # A new password also stops every "remember me" cookie (Devise's
       # remember_token outlives it otherwise); sessions end with the salt.
       after_update :forget_remembered_devices, if: :saved_change_to_encrypted_password?
+      # Links already emailed went to the old address.
+      after_update -> { sign_in_links.delete_all }, if: :saved_change_to_email?
     end
 
     def password_set?
@@ -93,8 +97,9 @@ module HearthAuth
       end
     end
 
-    # Every session and "remember me" cookie stops working.
+    # Every session, "remember me" cookie and unused sign-in link stops working.
     def sign_out_everywhere!
+      sign_in_links.delete_all
       update_columns(session_token: SecureRandom.hex(16), remember_token: nil, remember_created_at: nil)
     end
 
@@ -103,6 +108,14 @@ module HearthAuth
     # expiry as the emailed link.
     def generate_password_reset_token!
       set_reset_password_token
+    end
+
+    # A single-use sign-in link an admin can pass on by hand (a text, a note),
+    # for someone who can't manage a password or passkey and can't get email
+    # here. Returns the raw token, for `user_sign_in_link_url(token: token)`.
+    # Two-step verification, if on, is still asked for.
+    def generate_sign_in_link_token!(expires_in: HearthAuth.config.handed_sign_in_link_ttl)
+      HearthAuth::SignInLink.issue!(self, expires_in: expires_in).token
     end
 
     # Overrides of Devise's own methods, included after Devise's modules.

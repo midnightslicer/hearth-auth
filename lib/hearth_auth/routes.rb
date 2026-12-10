@@ -14,6 +14,13 @@ module HearthAuth
       post "users/two_factor",      to: "hearth_auth/two_factor#create"
       post "users/passkey/options", to: "hearth_auth/passkey_sessions#options", as: :user_passkey_options
       post "users/passkey",         to: "hearth_auth/passkey_sessions#create",  as: :user_passkey_session
+      get  "users/email_sign_in/new",  to: "hearth_auth/email_sign_ins#new",    as: :new_user_email_sign_in
+      get  "users/email_sign_in",      to: "hearth_auth/email_sign_ins#show",   as: :user_email_sign_in
+      post "users/email_sign_in",      to: "hearth_auth/email_sign_ins#create"
+      post "users/email_sign_in/code", to: "hearth_auth/email_sign_ins#verify", as: :user_email_sign_in_code
+      # The token is a query parameter, so Rails' log filtering hides it.
+      get  "users/sign_in_link",       to: "hearth_auth/sign_in_links#show",    as: :user_sign_in_link
+      post "users/sign_in_link",       to: "hearth_auth/sign_in_links#create"
       return unless account
 
       scope "account", as: "account", module: "hearth_auth/account" do

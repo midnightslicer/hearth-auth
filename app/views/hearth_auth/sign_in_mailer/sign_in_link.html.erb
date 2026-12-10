@@ -1,0 +1,17 @@
+<h1><%= t("hearth_auth.sign_in_mailer.heading", app: @app_name) %></h1>
+
+<p><%= t("hearth_auth.sign_in_mailer.intro") %></p>
+
+<p><%= link_to t("hearth_auth.sign_in_mailer.button", app: @app_name), @sign_in_url,
+               style: "display: inline-block; padding: 14px 28px; font-size: 18px; font-weight: bold; color: #ffffff; background: #1f2937; border-radius: 8px; text-decoration: none;" %></p>
+
+<p>
+  <%= t("hearth_auth.sign_in_mailer.paste") %><br>
+  <%= @sign_in_url %>
+</p>
+
+<p><%= t("hearth_auth.sign_in_mailer.code") %></p>
+<p style="font-size: 32px; font-weight: bold; letter-spacing: 6px; margin: 8px 0 16px;"><%= @code.to_s.dup.insert(3, " ") %></p>
+
+<p><%= t("hearth_auth.sign_in_mailer.expiry", expires_in: @expires_in) %></p>
+<p style="color: #6b7280;"><%= t("hearth_auth.sign_in_mailer.ignore") %></p>

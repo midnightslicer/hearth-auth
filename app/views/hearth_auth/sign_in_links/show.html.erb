@@ -1,0 +1,20 @@
+<% content_for :title, t("hearth_auth.sign_in_links.title", app: hearth_auth_app_name) %>
+<h1><%= t("hearth_auth.sign_in_links.title", app: hearth_auth_app_name) %></h1>
+<p class="page-intro"><%= t("hearth_auth.sign_in_links.intro_html", email: @link.user.email) %></p>
+
+<div class="form-card">
+  <%# A button, not an automatic sign-in: see HearthAuth::SignInLinksController. %>
+  <%= form_with url: user_sign_in_link_path, method: :post do |f| %>
+    <%= hidden_field_tag :token, @token %>
+    <div class="form-field">
+      <%= f.check_box :remember_me, checked: true %>
+      <%= f.label :remember_me, t("hearth_auth.sessions.remember_me") %>
+    </div>
+    <div class="form-actions">
+      <%= f.button t("hearth_auth.sign_in_links.submit"), type: "submit", class: "btn btn-primary btn-block" %>
+    </div>
+  <% end %>
+  <div class="devise-links">
+    <p><small><%= t("hearth_auth.sign_in_links.not_you") %></small></p>
+  </div>
+</div>

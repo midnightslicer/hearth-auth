@@ -28,6 +28,16 @@
     <div class="form-actions">
       <%= f.button type: "submit", class: "btn btn-primary" do %><%= hearth_auth_icon_label(:log_in, t("hearth_auth.sessions.submit")) %><% end %>
     </div>
+    <% if HearthAuth.email_sign_in_enabled? %>
+      <%# Sends the email typed above to "Email me a sign-in link", without needing a password. %>
+      <div class="email-signin">
+        <p class="or-divider"><span><%= t("hearth_auth.sessions.or") %></span></p>
+        <button type="submit" class="btn btn-block" formaction="<%= user_email_sign_in_path %>" formnovalidate>
+          <%= t("hearth_auth.sessions.email_button") %>
+        </button>
+        <small><%= t("hearth_auth.sessions.email_hint") %></small>
+      </div>
+    <% end %>
   <% end %>
   <%= render "hearth_auth/shared/links" %>
   <p class="devise-links"><small><%= t("hearth_auth.sessions.no_account") %></small></p>

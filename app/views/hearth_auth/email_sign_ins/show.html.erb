@@ -1,0 +1,26 @@
+<% content_for :title, t("hearth_auth.email_sign_in.check_title") %>
+<h1><%= t("hearth_auth.email_sign_in.check_title") %></h1>
+<p class="page-intro"><%= t("hearth_auth.email_sign_in.check_intro_html", email: @pending["email"]) %></p>
+
+<div class="form-card">
+  <%= form_with url: user_email_sign_in_code_path, method: :post do |f| %>
+    <p><%= t("hearth_auth.email_sign_in.code_intro") %></p>
+    <div class="form-field">
+      <%= f.label :code, t("hearth_auth.email_sign_in.code_label") %>
+      <%= f.text_field :code, autocomplete: "one-time-code", inputmode: "numeric", required: true,
+                              maxlength: 12, class: "code-input", placeholder: "123456" %>
+    </div>
+    <div class="form-field">
+      <%= f.check_box :remember_me, checked: true %>
+      <%= f.label :remember_me, t("hearth_auth.sessions.remember_me") %>
+    </div>
+    <div class="form-actions">
+      <%= f.submit t("hearth_auth.email_sign_in.submit"), class: "btn btn-primary" %>
+    </div>
+  <% end %>
+  <div class="devise-links">
+    <p><small><%= t("hearth_auth.email_sign_in.not_arrived", expires_in: HearthAuth.config.email_sign_in_ttl.inspect) %></small></p>
+    <p><%= link_to t("hearth_auth.email_sign_in.send_again"), new_user_email_sign_in_path %></p>
+    <p><%= link_to t("hearth_auth.email_sign_in.back"), new_user_session_path %></p>
+  </div>
+</div>
