@@ -12,8 +12,9 @@ require "hearth_auth/routes"
 require "hearth_auth/engine"
 
 # Sign-in for Hearth apps: passwords (Devise), passkeys, emailed sign-in
-# links and codes, two-step verification with recovery codes, invitation
-# links and passkey-or-password sign-up. See README.md for installing it into an app.
+# links and codes, two-step verification with recovery codes, first-run
+# setup, invitation links and passkey-or-password sign-up. See README.md
+# for installing it into an app.
 module HearthAuth
   class << self
     def config

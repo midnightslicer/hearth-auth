@@ -3,7 +3,7 @@ module HearthAuth
   # helpers (new_user_session_path, account_root_path) and its layout, and
   # the app overrides any view by putting a file at the same path.
   class Engine < ::Rails::Engine
-    # Hearth's Devise settings, as Wishlists and Whereabouts had them. They
+    # Hearth's Devise settings, as the Hearth apps had them. They
     # run before the app's config/initializers, so its devise.rb still wins.
     initializer "hearth_auth.devise_defaults", before: :load_config_initializers do
       Devise.setup do |config|

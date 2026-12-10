@@ -6,9 +6,9 @@ module HearthAuth
     # bin/rails generate hearth_auth:install
     #
     # Writes the initializer and a migration that adds what's missing (the
-    # passkeys table, the sign-in columns on users). It checks before adding
-    # anything, so it's safe in an app that already has them, like
-    # Wishlists and Whereabouts did before the gem.
+    # passkeys and sign_in_links tables, the sign-in columns on users). It
+    # checks before adding anything, so it's safe in an app that already
+    # has some of them, as the Hearth apps did before the gem.
     class InstallGenerator < Rails::Generators::Base
       include ActiveRecord::Generators::Migration
 
@@ -34,7 +34,7 @@ module HearthAuth
       end
 
       def show_next_steps
-        say "\nNext: follow the rest of README.md (User model, JavaScript, views).", :green
+        say "\nNext: follow the rest of README.md (User model, setup gate, stylesheet, JavaScript, views).", :green
       end
 
       private

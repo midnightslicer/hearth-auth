@@ -1,9 +1,13 @@
 # Changelog
 
-## 0.3.0 (unreleased)
+## 0.3.0 (2026-12-10)
 
 First-run setup and invitation links move into the gem, so an app keeps
-only what's its own: the group people join and its sign-up fields.
+only what's its own: the group people join and its sign-up fields. The
+sign-in page becomes a choice of passkey, emailed link or password.
+
+Coming from 0.1.0? 0.2.0 was never released on its own, so read its entry
+below too: it adds the `sign_in_links` table.
 
 - `/setup`: makes the first (admin) account with a passkey or password.
   Outside development it asks first for a setup code, printed at boot and
@@ -32,12 +36,19 @@ only what's its own: the group people join and its sign-up fields.
   two-step pages, moved out of Hearth's stylesheet. Load it after the app's:
   `stylesheet_link_tag "hearth_auth"`, in a tag of its own after `:app`.
 
-**Breaking.** Apps that override `hearth_auth/sessions/new` should move
-their password form to `hearth_auth/sessions/password`. `hearth_auth_routes` now draws `setup` and
-`invitations/:token` routes. Apps that draw their own should remove them,
-or pass `setup: false` / `invitations: false`. No database change.
+**Breaking.**
 
-## 0.2.0 (unreleased)
+- `hearth_auth_routes` now draws `setup` and `invitations/:token` routes.
+  Apps that draw their own should remove them, or pass `setup: false` /
+  `invitations: false`.
+- Apps that override `hearth_auth/sessions/new` should move their password
+  form to `hearth_auth/sessions/password`.
+- Load `hearth_auth.css` in the layout, or the sign-in, passkey and
+  two-step pages lose their styles.
+
+No database change since 0.2.0.
+
+## 0.2.0 (not released on its own; part of 0.3.0)
 
 Sign in with email, for people who have trouble with passwords and passkeys.
 
@@ -72,9 +83,6 @@ class AddHearthAuthSignInLinks < ActiveRecord::Migration[8.0]
   end
 end
 ```
-
-Apps that override `app/views/hearth_auth/sessions/new.html.erb` need to add
-the "Email me a sign-in link" button themselves (copy it from the gem's view).
 
 ## 0.1.0 (2026-12-05)
 

@@ -1,7 +1,7 @@
 module HearthAuth
   # `hearth_auth_routes` in config/routes.rb draws every sign-in and account
-  # security route, with the same paths and names Wishlists and Whereabouts
-  # had before the gem (user_two_factor_path, account_passkeys_path...).
+  # security route, with the same paths and names the Hearth apps had
+  # before the gem (user_two_factor_path, account_passkeys_path...).
   #
   # It replaces `devise_for :users`. It also draws first-run setup (/setup)
   # and invitation links (/invitations/:token); point them at your

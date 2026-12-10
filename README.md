@@ -1,9 +1,11 @@
 # Hearth Auth
 
-Sign-in for Hearth apps, as a Rails engine. It's the sign-in, sign-up and
-account security code that [Wishlists](https://github.com/midnightslicer/wishlists)
-and [Whereabouts](https://github.com/midnightslicer/whereabouts) used to carry
-two copies of. Fix it here, and every app gets the fix with `bundle update`.
+Sign-in for Hearth apps, as a Rails engine. It's the sign-in, sign-up,
+setup and account security code that
+[Wishlists](https://github.com/midnightslicer/wishlists),
+[Whereabouts](https://github.com/midnightslicer/whereabouts) and
+[Wherewithal](https://github.com/midnightslicer/wherewithal) each used to
+carry a copy of. Fix it here, and every app gets the fix with `bundle update`.
 
 What you get:
 
@@ -22,8 +24,12 @@ What you get:
   code to set it up, ten single-use recovery codes.
 - **Password reset** by email, or a link an admin hands over when the server
   can't send email.
-- **Invitations**: single-use links that expire, stored only as a digest. They
-  can be emailed or just shown for copying.
+- **First-run setup** (`/setup`): the first admin account, behind a setup
+  code printed in the server log, and a gate that sends every page there
+  until it's done.
+- **Invitations**: single-use links that expire, stored only as a digest,
+  emailed or shown for copying; and the pages for joining as someone new,
+  someone signed in, or someone who has to sign in first.
 - **Sign out everywhere** and an admin's **reset sign-in security** for a lost phone.
 - Hearth's Devise settings (paranoid, no sign-in after a reset, remembered
   devices forgotten on sign-out) and Hearth wording ("Sign in", "Two-step
@@ -32,13 +38,7 @@ What you get:
 The design (the `form-card`, `btn` and `flash-alert` classes and so on) comes
 from the [Hearth design system](https://github.com/midnightslicer/hearth).
 Its stylesheet must be loaded for the pages to look right, and the gem's own
-`hearth_auth.css` after it (see [Stylesheet](#stylesheet)).
-
-- **First-run setup** (`/setup`): the first admin account, behind a setup
-  code printed in the server log, and a gate that sends every page there
-  until it's done.
-- **Invitation links**: joining as someone new, someone signed in, or
-  someone who has to sign in first.
+`hearth_auth.css` after it (see [Stylesheet](#6-stylesheet)).
 
 What stays in your app: the account page itself, whatever group people
 join (a space, a household, a budget), and the fields your sign-up forms
@@ -52,6 +52,7 @@ ask for. The gem's setup and invitation controllers have hooks for these
 - Active Record encryption set up (`bin/rails db:encryption:init`), for the
   two-step secrets
 - Stimulus, bundled with esbuild (jsbundling-rails)
+- Propshaft, for the gem's stylesheet
 
 ## Install
 
@@ -89,8 +90,8 @@ two-step methods (`two_factor_enabled?`, `verify_second_factor!`...),
 `sign_out_everywhere!`, `reset_sign_in_security!`,
 `generate_password_reset_token!` and `password_set?`.
 
-If the model has a `display_name`, passkeys are labeled with it; otherwise
-with the email.
+Passkeys are labeled with the User's `full_name` if it has one, else its
+`display_name`, else the email.
 
 ### 3. Routes
 
@@ -104,12 +105,20 @@ Rails.application.routes.draw do
 end
 ```
 
-`hearth_auth_routes` draws sign-in, password reset, the two-step step,
-passkey sign-in and email sign-in (`/users/...`), plus the account security actions
-(`/account/password`, `/account/passkeys`, `/account/two_factor`,
-`/account/recovery_codes`). The paths and route names are the same ones
-Wishlists and Whereabouts used. Pass `account: false` to draw only the
-sign-in routes.
+`hearth_auth_routes` draws:
+
+- sign-in (`/users/...`): the sign-in options at `/users/sign_in`, the
+  password form at `/users/sign_in/password`, password reset, the two-step
+  step, passkey sign-in and email sign-in;
+- first-run setup (`/setup`) and invitation links (`/invitations/:token`);
+- the account security actions (`/account/password`, `/account/passkeys`,
+  `/account/two_factor`, `/account/recovery_codes`).
+
+The paths and route names are the ones the apps used before the gem. Pass
+`controllers: { setup: "setup", invitations: "invitations" }` to use your
+own subclasses (see [setup](#8-first-run-setup) and
+[invitations](#9-invitations)), `setup: false` or `invitations: false` to
+leave either out, and `account: false` to leave out the account actions.
 
 ### 4. Configure
 
@@ -126,10 +135,20 @@ HearthAuth.configure do |config|
   config.email_sign_in = true                                      # "Email me a sign-in link" (needs email_enabled)
   config.email_sign_in_ttl = 20.minutes                            # how long an emailed link and code work
   config.handed_sign_in_link_ttl = 1.day                           # how long an admin's handed-over link works
+  config.signup_fields = [ :display_name ]                         # what setup and join forms may set (see Sign-up forms)
+  config.setup_code_required = -> { !Rails.env.development? }      # /setup asks for the code from the server log
   config.invitation_ttl = 7.days
   config.recovery_code_count = 10
 end
 ```
+
+`skip_before_password_sign_in` matters. If any `before_action` calls
+`current_user` before the password check, Devise signs the person in, and
+two-step verification is skipped. List those filters here.
+
+To try emailed sign-in links and invitations in development without SMTP,
+count email as set up there, where letter_opener (or similar) catches it:
+`config.email_enabled = -> { AppSettings.smtp_configured? || Rails.env.development? }`.
 
 When a password change fails, the gem calls your account controller's
 `load_account_page` (if there is one), puts the failed user in `@user`, and
@@ -162,9 +181,9 @@ token = user.generate_sign_in_link_token!          # works once, for handed_sign
 user_sign_in_link_url(token: token, **HearthAuth.url_options)
 ```
 
-`skip_before_password_sign_in` matters. If any `before_action` calls
-`current_user` before the password check, Devise signs the person in, and
-two-step verification is skipped. List those filters here.
+Forms anyone can reach (sign-in links, password reset) never email an
+address without an account, so bots and typos don't cost you any email.
+Only invitations, which a signed-in member sends, go to new addresses.
 
 ### 5. The account page
 
@@ -177,7 +196,7 @@ Render the security sections (passkeys, password, two-step) in your page:
 Or render `hearth_auth/account/passkeys`, `.../password` and
 `.../two_factor` one at a time, in any order.
 
-### Stylesheet
+### 6. Stylesheet
 
 The sign-in options, passkey and two-step pages have a few styles of their
 own, in the gem's `hearth_auth.css` (Propshaft finds it in the gem). Load it
@@ -190,7 +209,7 @@ after your Hearth stylesheet, in `app/views/layouts/application.html.erb`:
 
 (A tag of its own: Propshaft's `:app` ignores any other names in the same tag.)
 
-### 6. JavaScript
+### 7. JavaScript
 
 The three passkey Stimulus controllers ship in the gem. Point esbuild at the
 gem in `package.json`:
@@ -211,7 +230,7 @@ The `$PWD/node_modules` part lets the gem's files find your app's
 Bundler, the JavaScript is always the version in `Gemfile.lock`, and there's
 no npm package to keep in step.
 
-### 7. First-run setup
+### 8. First-run setup
 
 `hearth_auth_routes` draws `/setup`: one page that makes the first (admin)
 account, with a passkey or a password. Turn on the gate that sends every
@@ -266,7 +285,7 @@ form) and anything under the form, like a backup restore, in
 `_after_form.html.erb`. The heading, intro and notice are the
 `hearth_auth.setup` locale keys.
 
-### 8. Invitations
+### 9. Invitations
 
 `hearth_auth_routes` also draws the invitation links
 (`/invitations/:token`, `.../join`, `.../accept`, `.../passkey_options`).
@@ -358,7 +377,7 @@ passkey-or-password parts: `render_signup_passkey_options(user)`,
 `attach_signup_passkey(user)` and `signup_params`. Draw routes with
 `invitations: false` (or `setup: false`).
 
-### 9. Tests in your app
+### 10. Tests in your app
 
 ```ruby
 # test/test_helper.rb
@@ -378,9 +397,9 @@ The gem reads and writes the same tables, columns, session keys and digests
 the apps already use. Passkeys, two-step secrets, recovery codes, sessions
 and remembered devices all keep working, and nobody has to sign in again.
 
-1. Add the gem and run `bin/rails generate hearth_auth:install`. The
-   migration it writes changes nothing in these apps, so you can run it or
-   delete it.
+1. Add the gem and run `bin/rails generate hearth_auth:install`. In these
+   apps the migration it writes only adds the `sign_in_links` table (for
+   emailed sign-in links); everything else is already there.
 2. `config/routes.rb`: replace `devise_for :users ...`, the four
    `users/two_factor` and `users/passkey` routes, and the setup and
    `invitations/:token` routes with
@@ -393,7 +412,8 @@ and remembered devices all keep working, and nobody has to sign in again.
    :otp_secret`, `serialize :otp_recovery_codes`, `has_many :passkeys`,
    `signing_up_with_passkey`, the `forget_remembered_devices` callback, and
    every method from `password_set?` and `sign_in_methods_count` to
-   `recovery_digest`. Keep app methods such as `change_email` in Whereabouts.
+   `recovery_digest`. Keep app methods such as `change_email` (Whereabouts,
+   Wherewithal).
 4. `Invitation`: `include HearthAuth::Invitable` plus `invitation_group :space`
    or `:household`. Delete the token, expiry and accept methods. Keep app
    rules, such as Wishlists' `email_not_taken`.
@@ -414,8 +434,8 @@ and remembered devices all keep working, and nobody has to sign in again.
 6. `ApplicationController`: delete `relying_party`, `start_ceremony`,
    `finish_ceremony`, `credential_param`, `render_json_error` and
    `rate_limited_json` once nothing else uses them.
-7. Setup and invitations: see [First-run setup](#7-first-run-setup) and
-   [Invitations](#8-invitations).
+7. Setup and invitations: see [First-run setup](#8-first-run-setup) and
+   [Invitations](#9-invitations).
    - `SetupController < HearthAuth::SetupController` and
      `InvitationsController < HearthAuth::InvitationsController`, keeping
      only the hooks (making the group, joining it) and `restore`.
@@ -428,12 +448,17 @@ and remembered devices all keep working, and nobody has to sign in again.
      `AppSettings`' `setup_code`, `setup_code_required?` and
      `valid_setup_code?`.
    - Set `config.signup_fields` to what `signup_params` permitted.
-   - Replace Wishlists' `SendsInvitations` with `HearthAuth::SendsInvitations`.
+   - Replace Wishlists' `SendsInvitations` with `HearthAuth::SendsInvitations`,
+     and its `InvitationMailer` with the gem's: move its `invite` views to
+     `app/views/hearth_auth/invitation_mailer/`.
 8. The account page: replace its passkeys, password and two-step sections
    with `render "hearth_auth/account/security", user: @user`.
 9. Rename what's left: `Totp` becomes `HearthAuth::Totp`, and `WebAuthn`
    becomes `HearthAuth::WebAuthn`. `Passkey` keeps its name.
-10. `package.json` and `controllers/index.js`: see [JavaScript](#6-javascript).
+10. `package.json` and `controllers/index.js`: see [JavaScript](#7-javascript).
+    The layout: load the gem's stylesheet, and delete the sign-in, passkey
+    and two-step rules from the app's copy of Hearth's (see
+    [Stylesheet](#6-stylesheet)).
 11. The wording each app had: put it in `config/locales/en.yml`, for example
     for Wishlists:
 
@@ -468,7 +493,7 @@ Each app pins a tag. To ship a change:
 
 1. Change and test it here (`bundle exec rake test`), add it to
    `CHANGELOG.md`, bump `lib/hearth_auth/version.rb` and `package.json`.
-2. Commit, then `git tag v0.2.0 && git push --tags`.
+2. Commit, then tag it (`git tag v0.3.0`) and push master and the tag.
 3. In each app, change the tag in the `Gemfile`, run
    `bundle update hearth_auth` and the tests, then deploy. If a release
    needs a database change, its changelog entry gives the migration to add.

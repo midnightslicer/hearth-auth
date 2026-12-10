@@ -1,6 +1,7 @@
 module HearthAuth
   # Passkey sign-in. The browser offers any passkey it holds for this site
-  # (from the email field's autofill or the "Sign in with a passkey" button),
+  # (from the "Sign in with a passkey" option, or an email field's autofill
+  # where a page turns that on),
   # and the signature it returns is checked against the stored public key.
   # A passkey already combines the device with a PIN or biometric, so it
   # doesn't also ask for an authenticator code.
