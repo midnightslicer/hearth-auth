@@ -43,6 +43,11 @@ module HearthAuth
       enabled && email_enabled? ? true : false
     end
 
+    # Signs email-change links (User#email_change_token).
+    def email_change_verifier
+      Rails.application.message_verifier("hearth_auth/email_change")
+    end
+
     # Host and protocol for links in emails (invitations), so they never
     # come from a request's Host header.
     def url_options

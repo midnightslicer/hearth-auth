@@ -138,6 +138,7 @@ HearthAuth.configure do |config|
   config.handed_sign_in_link_ttl = 1.day                           # how long an admin's handed-over link works
   config.signup_fields = [ :display_name ]                         # what setup and join forms may set (see Sign-up forms)
   config.setup_code_required = -> { !Rails.env.development? }      # /setup asks for the code from the server log
+  config.email_change_ttl = 1.day                                  # how long the link that confirms a new email works
   config.invitation_ttl = 7.days
   config.recovery_code_count = 10
 end
@@ -184,18 +185,40 @@ user_sign_in_link_url(token: token, **HearthAuth.url_options)
 
 Forms anyone can reach (sign-in links, password reset) never email an
 address without an account, so bots and typos don't cost you any email.
-Only invitations, which a signed-in member sends, go to new addresses.
+Only invitations and email-change confirmations, which a signed-in person
+asks for, go to new addresses.
 
 ### 5. The account page
 
-Render the security sections (passkeys, password, two-step) in your page:
+Render the security sections (email, passkeys, password, two-step) in your
+page:
 
 ```erb
 <%= render "hearth_auth/account/security", user: @user %>
 ```
 
-Or render `hearth_auth/account/passkeys`, `.../password` and
+Or render `hearth_auth/account/email`, `.../passkeys`, `.../password` and
 `.../two_factor` one at a time, in any order.
+
+The sections set no width of their own: each is a heading, a line of intro
+and one card, all as wide as the page gives them. Set the width on your
+account page, around the sections and anything of your own beside them:
+
+```erb
+<div class="account-page"> ... </div>
+```
+```css
+.account-page { max-width: 40rem; }
+```
+
+**Changing email.** The email section asks for the new address, and for the
+current password if the account has one. While `email_enabled` is true, the
+new address gets a link (`email_change_ttl`, a day) and the email changes
+only when it's opened, so a typo or someone else at the keyboard can't move
+the account to an address its owner doesn't read. The link is signed, not
+stored: changing email again or "sign out everywhere" stops it working.
+Without email, the change is immediate. Either way the old address is told
+(when email works) and unused sign-in links stop working.
 
 ### 6. Stylesheet
 
@@ -430,8 +453,9 @@ and remembered devices all keep working, and nobody has to sign in again.
    :otp_secret`, `serialize :otp_recovery_codes`, `has_many :passkeys`,
    `signing_up_with_passkey`, the `forget_remembered_devices` callback, and
    every method from `password_set?` and `sign_in_methods_count` to
-   `recovery_digest`. Keep app methods such as `change_email` (Whereabouts,
-   Wherewithal).
+   `recovery_digest`. Delete `change_email` too, along with
+   `Account::EmailsController`, its `account/email` route and the email
+   section of the account page: the gem's email section replaces them.
 4. `Invitation`: `include HearthAuth::Invitable` plus `invitation_group :space`
    or `:household`. Delete the token, expiry and accept methods. Keep app
    rules, such as Wishlists' `email_not_taken`.

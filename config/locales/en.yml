@@ -113,6 +113,31 @@ en:
       choice_password_hint: "Type it in each time"
       email_only_hint: "To sign in, choose “Email me a sign-in link” and tap the link we send to this address. You can add a passkey or a password later on your account page."
 
+    # The account page's email section, and the link that confirms a new
+    # address.
+    emails:
+      title: "Email"
+      intro_html: "You sign in as <strong>%{email}</strong>. Sign-in links and password resets go there."
+      new_email: "New email"
+      current_password: "Current password"
+      confirm_hint: "We'll email a link to the new address. Your email changes when you open it."
+      submit: "Change email"
+      sent: "Check %{email} for a link to finish changing your email."
+      changed: "Your email is now %{email}."
+    email_changes:
+      title: "Change your email"
+      intro_html: "Change this account's email from <strong>%{old_email}</strong> to <strong>%{email}</strong>?"
+      submit: "Change my email"
+      expired: "That link has expired or was already used. Change your email again from your account page."
+      taken: "That address already has an account here, so your email wasn't changed."
+    account_mailer:
+      confirm_subject: "Confirm your new email for %{app}"
+      confirm_heading: "Confirm your new email"
+      confirm_intro: "Someone signed in to %{app} as %{old_email} asked to change that account's email to %{email}. If that was you, open this link to finish:"
+      confirm_button: "Confirm my new email"
+      confirm_expiry: "The link works once, for %{expires_in}."
+      confirm_ignore: "Didn't ask for this? Ignore this email and nothing changes."
+
     # First-run setup (/setup). Apps override heading and intro to say what
     # the first account sets up.
     setup:

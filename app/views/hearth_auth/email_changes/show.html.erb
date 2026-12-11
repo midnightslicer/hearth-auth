@@ -1,0 +1,13 @@
+<% content_for :title, t("hearth_auth.email_changes.title") %>
+<h1><%= t("hearth_auth.email_changes.title") %></h1>
+<p class="page-intro"><%= t("hearth_auth.email_changes.intro_html", email: @new_email, old_email: @user.email) %></p>
+
+<div class="form-card">
+  <%# A button, not a change on opening: see HearthAuth::EmailChangesController. %>
+  <%= form_with url: user_email_change_path, method: :post do |f| %>
+    <%= hidden_field_tag :token, @token %>
+    <div class="form-actions">
+      <%= f.button t("hearth_auth.email_changes.submit"), type: "submit", class: "btn btn-primary btn-block" %>
+    </div>
+  <% end %>
+</div>

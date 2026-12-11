@@ -1,0 +1,14 @@
+<h1><%= t("hearth_auth.account_mailer.confirm_heading", app: @app_name) %></h1>
+
+<p><%= t("hearth_auth.account_mailer.confirm_intro", email: @new_email, old_email: @user.email, app: @app_name) %></p>
+
+<p><%= link_to t("hearth_auth.account_mailer.confirm_button"), @confirm_url,
+               style: "display: inline-block; padding: 14px 28px; font-size: 18px; font-weight: bold; color: #ffffff; background: #1f2937; border-radius: 8px; text-decoration: none;" %></p>
+
+<p>
+  <%= t("hearth_auth.sign_in_mailer.paste") %><br>
+  <%= @confirm_url %>
+</p>
+
+<p><%= t("hearth_auth.account_mailer.confirm_expiry", expires_in: @expires_in) %></p>
+<p style="color: #6b7280;"><%= t("hearth_auth.account_mailer.confirm_ignore") %></p>

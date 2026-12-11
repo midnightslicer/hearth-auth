@@ -1,0 +1,28 @@
+<%# The account page's email section. Locals: user. After a failed change,
+    HearthAuth::Account::EmailsController sets @email_change (with its errors). %>
+<% change = @email_change || HearthAuth::EmailChange.new(user: user) %>
+<section class="account-section" id="email">
+  <h2><%= t("hearth_auth.emails.title") %></h2>
+  <p class="page-intro"><%= t("hearth_auth.emails.intro_html", email: user.email) %></p>
+  <%= render "hearth_auth/shared/form_errors", object: change %>
+  <div class="form-card">
+    <%= form_with model: change, scope: :email_change, url: account_email_path, method: :patch do |f| %>
+      <div class="form-field">
+        <%= f.label :email, t("hearth_auth.emails.new_email") %>
+        <%= f.email_field :email, autocomplete: "email", required: true %>
+      </div>
+      <% if user.password_set? %>
+        <div class="form-field">
+          <%= f.label :current_password, t("hearth_auth.emails.current_password"), for: "email_change_current_password" %>
+          <%= f.password_field :current_password, autocomplete: "current-password", required: true, id: "email_change_current_password" %>
+        </div>
+      <% end %>
+      <% if HearthAuth.email_enabled? %>
+        <p class="account-note"><%= t("hearth_auth.emails.confirm_hint") %></p>
+      <% end %>
+      <div class="form-actions">
+        <%= f.submit t("hearth_auth.emails.submit"), class: "btn btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+</section>

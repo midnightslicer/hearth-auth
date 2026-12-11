@@ -26,6 +26,8 @@
       Adds a 6-digit code from an app like 1Password, Google Authenticator or your phone's password manager
       whenever you sign in with a password. (Passkey sign-ins don't need it.)
     </p>
-    <%= link_to "Turn on two-step verification", new_account_two_factor_path, class: "btn btn-primary" %>
+    <div class="form-card">
+      <%= link_to "Turn on two-step verification", new_account_two_factor_path, class: "btn btn-primary" %>
+    </div>
   <% end %>
 </section>

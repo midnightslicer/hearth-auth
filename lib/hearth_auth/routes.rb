@@ -33,7 +33,11 @@ module HearthAuth
       hearth_auth_invitation_routes(controllers.fetch(:invitations, "hearth_auth/invitations")) if invitations
       return unless account
 
+      # The link that confirms a new email address (from the account page).
+      get  "users/email_change", to: "hearth_auth/email_changes#show", as: :user_email_change
+      post "users/email_change", to: "hearth_auth/email_changes#create"
       scope "account", as: "account", module: "hearth_auth/account" do
+        resource :email, only: :update
         resource :password, only: :update
         resources :passkeys, only: [ :create, :update, :destroy ] do
           post :options, on: :collection

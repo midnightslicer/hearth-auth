@@ -41,6 +41,9 @@ module HearthAuth
     # How long an emailed sign-in link and its code work.
     attr_accessor :email_sign_in_ttl
 
+    # How long the link that confirms a new email address works.
+    attr_accessor :email_change_ttl
+
     # How long a sign-in link an admin makes to hand over works
     # (User#generate_sign_in_link_token!).
     attr_accessor :handed_sign_in_link_ttl
@@ -71,6 +74,7 @@ module HearthAuth
       @email_sign_in = true
       @email_sign_in_ttl = 20.minutes
       @handed_sign_in_link_ttl = 1.day
+      @email_change_ttl = 1.day
       @invitation_ttl = 7.days
       @signup_fields = [ :display_name ]
       @setup_code_required = -> { !Rails.env.development? }

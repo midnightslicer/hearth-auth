@@ -120,6 +120,37 @@ module HearthAuth
       HearthAuth::SignInLink.issue!(self, expires_in: expires_in).token
     end
 
+    # A link for the new address to confirm an email change. Signed, not
+    # stored: it carries the account, the new address and what must still be
+    # true when it's opened (the same old address and sessions), so changing
+    # email again or "sign out everywhere" makes it stop working.
+    def email_change_token(new_email)
+      HearthAuth.email_change_verifier.generate(
+        [ id, new_email, email, session_token.to_s ],
+        purpose: :email_change, expires_in: HearthAuth.config.email_change_ttl
+      )
+    end
+
+    # Changes the email now (the old address is told, if email works).
+    # Unused sign-in links stop working: they went to the old address.
+    def change_email_to!(new_email)
+      old_email = email
+      update!(email: new_email)
+      send_devise_notification(:email_changed, to: old_email) if HearthAuth.email_enabled?
+      true
+    end
+
+    class_methods do
+      # [user, new_email] for a valid email-change link, else nil.
+      def find_by_email_change_token(token)
+        id, new_email, old_email, session = HearthAuth.email_change_verifier.verified(token.to_s, purpose: :email_change)
+        user = find_by(id: id) if id
+        return unless user && user.email == old_email && user.session_token.to_s == session
+
+        [ user, new_email ]
+      end
+    end
+
     # Overrides of Devise's own methods, included after Devise's modules.
     module Overrides
       # Devise keeps this in each session and checks it on every request.

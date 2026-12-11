@@ -25,6 +25,10 @@ HearthAuth.configure do |config|
   # config.email_sign_in_ttl = 20.minutes
   # config.handed_sign_in_link_ttl = 1.day
 
+  # Changing email on the account page: while email works, the new address
+  # gets a link to confirm it, which works this long.
+  # config.email_change_ttl = 1.day
+
   # The User fields the setup and invitation forms may set, besides email and
   # password. Show them by overriding hearth_auth/signup/_name_fields and
   # _profile_fields in app/views.

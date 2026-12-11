@@ -2,8 +2,9 @@
 
 ## 0.3.1 (unreleased)
 
-New people can sign up to sign in with emailed links only: no password,
-no passkey.
+New people can sign up to sign in with emailed links only (no password,
+no passkey), everyone can change their email, and the account page's
+sections line up.
 
 - Sign-up forms ask "How you'll sign in": a passkey (the default where it
   works), "A link we email you", or a password. The emailed-link choice
@@ -16,9 +17,25 @@ no passkey.
   so a last passkey can be removed.
 - The account page's password section tells email-only people they don't
   need one.
+- Changing email: a new `hearth_auth/account/email` section (also in
+  `_security`), `PATCH /account/email` (`account_email_path`). While email
+  works, the new address gets a link to confirm it
+  (`/users/email_change`, `config.email_change_ttl`, a day); without
+  email it changes straight away. The current password is asked for if
+  there is one, and the old address is told.
+- The account sections are one card each (passkeys listed inside theirs,
+  two-step's "Turn on" in one too) and set no width: the account page
+  does. Wrap them in `.account-page { max-width: 40rem; }` or similar.
 
-Apps that override `hearth_auth/signup/_credentials` or `_submit` should
-copy the gem's new versions: the "Use a password instead" button is gone.
+**Breaking.**
+
+- Apps with their own email change must remove its `account/email` route
+  (the gem draws `account_email` now), and should drop their controller
+  and `User#change_email` for the gem's section.
+- Apps that override `hearth_auth/signup/_credentials` or `_submit` should
+  copy the gem's new versions: the "Use a password instead" button is gone.
+- The account cards grow to the page's width: give the account page one.
+
 No database change.
 
 ## 0.3.0 (2026-12-10)

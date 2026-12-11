@@ -1,0 +1,8 @@
+<%= t("hearth_auth.account_mailer.confirm_heading", app: @app_name) %>
+
+<%= t("hearth_auth.account_mailer.confirm_intro", email: @new_email, old_email: @user.email, app: @app_name) %>
+<%= @confirm_url %>
+
+<%= t("hearth_auth.account_mailer.confirm_expiry", expires_in: @expires_in) %>
+
+<%= t("hearth_auth.account_mailer.confirm_ignore") %>
