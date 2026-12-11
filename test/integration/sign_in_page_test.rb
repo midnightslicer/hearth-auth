@@ -9,7 +9,7 @@ class SignInPageTest < ActionDispatch::IntegrationTest
     get new_user_session_path
     assert_response :success
     options = css_select(".sign-in-options > .btn").map { |option| option.text.squish }
-    assert_equal [ "Sign in with a passkey", "Email me a sign-in link", "Sign in with a password" ], options
+    assert_equal [ "Sign in with a passkey Use your fingerprint, face or device PIN", "Email me a sign-in link", "Sign in with a password" ], options
     assert_select "a[href='#{user_password_sign_in_path}']"
     assert_select "input[type=password]", false
     # The passkey button only appears where the browser can use one.
@@ -50,5 +50,19 @@ class SignInPageTest < ActionDispatch::IntegrationTest
     11.times { post user_session_path, params: { user: { email: @member.email, password: "wrong" } } }
     assert_redirected_to user_password_sign_in_path
     assert_match "Too many sign-in attempts", flash[:alert]
+  end
+
+  test "passkeys say how they unlock, with every device's words for the browser to pick from" do
+    get new_user_session_path
+    assert_select "[data-passkey-login-target=button] small.passkey-device-hint[data-controller=passkey-hint]",
+                  "Use your fingerprint, face or device PIN" do |hint|
+      texts = JSON.parse(hint.first["data-passkey-hint-texts-value"])
+      assert_equal "Use Face ID or Touch ID", texts["apple_mobile"]
+      assert_equal %w[android apple_mobile mac other phone windows], texts.keys.sort
+    end
+
+    sign_in create_user(email: "hint@example.com")
+    get account_root_path
+    assert_select "#passkeys p.account-note.passkey-device-hint[data-controller=passkey-hint]"
   end
 end

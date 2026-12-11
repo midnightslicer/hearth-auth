@@ -235,7 +235,7 @@ after your Hearth stylesheet, in `app/views/layouts/application.html.erb`:
 
 ### 7. JavaScript
 
-The three passkey Stimulus controllers ship in the gem. Point esbuild at the
+The four passkey Stimulus controllers ship in the gem. Point esbuild at the
 gem in `package.json`:
 
 ```json
@@ -246,7 +246,7 @@ Then register them in `app/javascript/controllers/index.js`:
 
 ```js
 import { registerHearthAuth } from "hearth_auth"
-registerHearthAuth(application)   // passkey-login, passkey-register, passkey-signup
+registerHearthAuth(application)   // passkey-login, passkey-register, passkey-signup, passkey-hint
 ```
 
 The `$PWD/node_modules` part lets the gem's files find your app's

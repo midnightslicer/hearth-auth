@@ -17,8 +17,19 @@
   layout. Words: `hearth_auth.devise_mailer.*`. The reset link uses
   `config.url_options`, like the gem's other emails.
 
-Apps can delete `app/views/users/mailer/`: it isn't used any more. No
-database change.
+- Passkeys say how they unlock on the device in hand, under the word
+  "passkey": "Use Face ID or Touch ID" on an iPhone or iPad, "Use Windows
+  Hello" on Windows, and so on, or "Use the passkey on your phone or in
+  your password manager" on a computer that can't keep one. It's on the
+  sign-in button, the sign-up choice and "Add a passkey". The server shows
+  a general hint; a new `passkey-hint` Stimulus controller (registered by
+  `registerHearthAuth`) picks the device's from `hearth_auth.passkey_hints`.
+  Use it elsewhere with the `hearth_auth_passkey_hint` helper.
+  `hearth_auth.signup.choice_passkey_hint` is gone.
+
+Apps can delete `app/views/users/mailer/`: it isn't used any more. Apps
+that register the gem's controllers one by one, not with
+`registerHearthAuth`, should add `passkey-hint`. No database change.
 
 ## 0.3.1 (2026-12-11)
 

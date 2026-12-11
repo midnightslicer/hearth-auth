@@ -10,6 +10,7 @@
      data-passkey-login-create-url-value="<%= user_passkey_session_path %>">
   <button type="button" class="btn btn-primary btn-block" data-passkey-login-target="button" data-action="passkey-login#signIn" hidden>
     <%= hearth_auth_icon_label(:key, t("hearth_auth.sessions.passkey_button")) %>
+    <%= hearth_auth_passkey_hint %>
   </button>
   <p class="flash-alert" data-passkey-login-target="error" role="alert" hidden></p>
 

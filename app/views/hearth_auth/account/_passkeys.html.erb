@@ -33,6 +33,7 @@
       <button type="button" class="btn btn-primary" data-passkey-register-target="button" data-action="passkey-register#add" hidden>
         <%= passkeys.any? ? "Add another passkey" : "Add a passkey" %>
       </button>
+      <%= hearth_auth_passkey_hint(:p, class: "account-note") %>
       <p class="account-note" data-passkey-register-target="unsupported">
         This browser or connection can't create passkeys. They need a current browser and a secure (https) address.
       </p>

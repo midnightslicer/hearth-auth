@@ -7,6 +7,34 @@ export function passkeysSupported() {
   return window.isSecureContext && typeof window.PublicKeyCredential === "function" && !!navigator.credentials
 }
 
+// What kind of device this is, for saying how its passkeys unlock. A guess
+// from the browser's description of itself: only ever used for a hint.
+// iPads describe themselves as Macs, so a "Mac" with a touch screen is one.
+export function deviceKind() {
+  const ua = navigator.userAgent || ""
+  const platform = navigator.userAgentData?.platform || ""
+  if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "apple_mobile"
+  if (platform === "Android" || /Android/.test(ua)) return "android"
+  if (platform === "macOS" || /Macintosh/.test(ua)) return "mac"
+  if (platform === "Windows" || /Windows/.test(ua)) return "windows"
+  return "other"
+}
+
+// Which hint fits: the device's own way to unlock, or "phone" when this
+// computer can't keep a passkey itself (the browser then offers a QR code
+// for a phone, or a password manager's). Null without passkey support.
+export async function passkeyHintKey() {
+  if (!passkeysSupported()) return null
+  const kind = deviceKind()
+  if (kind === "apple_mobile" || kind === "android") return kind
+  try {
+    if (!(await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())) return "phone"
+  } catch {
+    // Can't tell: the device's own hint is the better guess.
+  }
+  return kind
+}
+
 export async function conditionalMediationAvailable() {
   if (!passkeysSupported() || !PublicKeyCredential.isConditionalMediationAvailable) return false
   try {

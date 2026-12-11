@@ -6,6 +6,17 @@ module HearthAuth
       respond_to?(:icon_label) ? icon_label(name, text) : text
     end
 
+    # How passkeys unlock on this device, as a line of small text: the general
+    # hint from the server, swapped by the passkey-hint controller for the
+    # device's own ("Use Face ID or Touch ID" on an iPhone). Words are the
+    # hearth_auth.passkey_hints locale keys.
+    def hearth_auth_passkey_hint(tag = :small, **options)
+      texts = I18n.t("hearth_auth.passkey_hints")
+      content_tag(tag, texts[:other], **options.except(:class, :data),
+                  class: [ "passkey-device-hint", options[:class] ].compact,
+                  data: { controller: "passkey-hint", passkey_hint_texts_value: texts.to_json })
+    end
+
     def hearth_auth_app_name
       HearthAuth.app_name
     end

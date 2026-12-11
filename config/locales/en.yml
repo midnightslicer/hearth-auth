@@ -106,12 +106,22 @@ en:
       email_fixed_hint: "The address your invitation went to. Rather use another? You can change it on your account page once you're in."
       choice_legend: "How you'll sign in"
       choice_passkey: "A passkey"
-      choice_passkey_hint: "Face ID, a fingerprint or your device PIN"
       choice_email: "A link we email you"
       choice_email_hint: "Nothing to remember: check your email each time"
       choice_password: "A password"
       choice_password_hint: "Type it in each time"
       email_only_hint: "To sign in, choose “Email me a sign-in link” and tap the link we send to this address. You can add a passkey or a password later on your account page."
+
+    # How passkeys unlock, by device (hearth_auth_passkey_hint). "other" is
+    # what the server shows; the browser swaps in its own. "phone": a
+    # computer that can't keep a passkey itself.
+    passkey_hints:
+      apple_mobile: "Use Face ID or Touch ID"
+      mac: "Use Touch ID or your Mac's password"
+      android: "Use your fingerprint, face or screen lock"
+      windows: "Use Windows Hello"
+      phone: "Use the passkey on your phone or in your password manager"
+      other: "Use your fingerprint, face or device PIN"
 
     # The account page's email section, and the link that confirms a new
     # address.
