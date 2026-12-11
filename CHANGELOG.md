@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.3.1 (unreleased)
+## 0.3.1 (2026-12-11)
 
 New people can sign up to sign in with emailed links only (no password,
 no passkey), everyone can change their email, and the account page's
