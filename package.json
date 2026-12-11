@@ -1,6 +1,6 @@
 {
   "name": "hearth_auth",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "private": true,
   "description": "The browser half of Hearth Auth (passkey Stimulus controllers). Bundled from the gem's path; see README.md.",
   "main": "app/javascript/hearth_auth/index.js",

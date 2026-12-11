@@ -1,6 +1,9 @@
 # Changelog
 
-## Unreleased
+## 0.3.2 (2026-12-11)
+
+The passkey option stays put, passkeys say how they unlock on the device in
+hand, and Devise's emails speak Hearth.
 
 - Fixed: the passkey option disappeared from the sign-in page after
   "Email me a sign-in link", then "Other ways to sign in". Hearth apps morph
