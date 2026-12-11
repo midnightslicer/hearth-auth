@@ -535,8 +535,12 @@ Each app pins a tag. To ship a change:
 
 1. Change and test it here (`bundle exec rake test`), add it to
    `CHANGELOG.md`, bump `lib/hearth_auth/version.rb` and `package.json`.
-2. Commit, then tag it (`git tag v0.3.0`) and push master and the tag.
-3. In each app, change the tag in the `Gemfile`, run
+2. Commit, then tag it (`git tag -a v0.3.1`) and push master and the tag.
+3. Make a GitHub release from the tag, with the version's CHANGELOG entry
+   as its notes (`gh release create v0.3.1 --notes-file ...`). Every
+   version gets one: [AGENTS.md](AGENTS.md#releasing-a-version) has the
+   steps.
+4. In each app, change the tag in the `Gemfile`, run
    `bundle update hearth_auth` and the tests, then deploy. If a release
    needs a database change, its changelog entry gives the migration to add.
 
