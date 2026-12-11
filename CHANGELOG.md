@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- Fixed: the passkey option disappeared from the sign-in page after
+  "Email me a sign-in link", then "Other ways to sign in". Hearth apps morph
+  a fresh page into Turbo's cached preview, which put back the button's
+  `hidden` without running the passkey script again. The passkey scripts
+  (sign-in, sign-up and "Add a passkey") now re-apply what they show after
+  every Turbo render.
+- Devise's emails are the gem's own, in Hearth's words:
+  `HearthAuth::DeviseMailer` (set as `Devise.mailer`) sends the password
+  reset, "your email has changed" and "your password has changed". It's a
+  subclass of the app's mailer (`config.parent_mailer`), so these now come
+  from the app's address in its mail layout; before, Devise sent them from
+  its `mailer_sender` (`no-reply@localhost` in the Hearth apps) without a
+  layout. Words: `hearth_auth.devise_mailer.*`. The reset link uses
+  `config.url_options`, like the gem's other emails.
+
+Apps can delete `app/views/users/mailer/`: it isn't used any more. No
+database change.
+
 ## 0.3.1 (2026-12-11)
 
 New people can sign up to sign in with emailed links only (no password,

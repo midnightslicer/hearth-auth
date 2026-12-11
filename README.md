@@ -466,7 +466,7 @@ and remembered devices all keep working, and nobody has to sign in again.
      `passwords_controller.rb`, `two_factor_controller.rb` and
      `recovery_codes_controller.rb` under `app/controllers/account/`
    - `app/controllers/concerns/account_signup.rb`
-   - `app/views/users/`, except `users/mailer/` if you keep the custom
+   - `app/views/users/`, `users/mailer/` included: the gem has its own
      Devise emails
    - `app/views/account/two_factor/`, `app/views/account/recovery_codes/`
      and `app/views/shared/_signup_credentials.html.erb`
@@ -526,6 +526,12 @@ The engine isn't isolated, so the app always wins:
   updates.
 - **The invitation email**: override only `_details` to add the app's pitch,
   or `invite.html.erb` and `invite.text.erb` to replace it.
+- **Devise's emails** (password reset, "your email has changed", "your
+  password has changed"): the gem sends them with `HearthAuth::DeviseMailer`,
+  a subclass of the app's own mailer, so they come from the app's address
+  in its mail layout. Words are the `hearth_auth.devise_mailer` locale keys;
+  whole emails are in `app/views/hearth_auth/devise_mailer/`. A
+  `users/mailer/` folder in the app isn't used.
 - **Devise settings**: the gem sets Hearth's defaults before the app's
   `config/initializers/devise.rb` runs, so anything set there wins.
 

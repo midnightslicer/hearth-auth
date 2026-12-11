@@ -130,6 +130,28 @@ en:
       submit: "Change my email"
       expired: "That link has expired or was already used. Change your email again from your account page."
       taken: "That address already has an account here, so your email wasn't changed."
+    # Devise's emails (HearthAuth::DeviseMailer). Keys follow the views:
+    # hearth_auth/devise_mailer/<email>.
+    devise_mailer:
+      reset_password_instructions:
+        subject: "Choose a new password for %{app}"
+        heading: "Choose a new password"
+        intro: "Someone asked to reset the password for %{email} on %{app}. If that was you, choose a new one here:"
+        button: "Choose a new password"
+        expiry: "The link works once, for %{expires_in}."
+        ignore: "Didn't ask for this? Ignore this email and your password stays the same."
+      email_changed:
+        subject: "Your %{app} email has changed"
+        heading: "Your email has changed"
+        intro: "The email for your %{app} account is now %{new_email} instead of %{email}. Sign-in links and password resets go there from now on."
+        not_you: "Didn't change it? Tell whoever runs %{app} straight away: they can get you back in."
+        button: "Open %{app}"
+      password_change:
+        subject: "Your %{app} password has changed"
+        heading: "Your password has changed"
+        intro: "The password for %{email} on %{app} was just changed."
+        not_you: "Didn't change it? Choose a new one with “Forgot your password?” on the sign-in page, and tell whoever runs %{app}."
+        button: "Go to %{app}"
     account_mailer:
       confirm_subject: "Confirm your new email for %{app}"
       confirm_heading: "Confirm your new email"

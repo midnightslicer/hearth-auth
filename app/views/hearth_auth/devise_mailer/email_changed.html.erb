@@ -1,0 +1,8 @@
+<h1><%= t(".heading") %></h1>
+
+<p><%= t(".intro", email: @email, new_email: @resource.email, app: @app_name) %></p>
+
+<p><%= t(".not_you", app: @app_name) %></p>
+
+<p><%= link_to t(".button", app: @app_name), @sign_in_url,
+               style: "display: inline-block; padding: 14px 28px; font-size: 18px; font-weight: bold; color: #ffffff; background: #1f2937; border-radius: 8px; text-decoration: none;" %></p>

@@ -8,19 +8,28 @@ import { passkeysSupported, conditionalMediationAvailable, getPasskey, postJSON,
 //
 // Without passkey support (an old browser, or plain http on anything but
 // localhost) the button stays hidden, and so does the option.
+// Turbo can morph a fresh page into the one on screen (Hearth apps do, after
+// showing a cached preview). That keeps this element, so connect() doesn't
+// run again, but puts back the server's `hidden` attributes: so what connect
+// shows or hides is applied again after every render.
 export default class extends Controller {
   static targets = ["button", "error"]
   static values = { optionsUrl: String, createUrl: String, autofill: Boolean }
 
   async connect() {
-    if (!passkeysSupported()) return
-
-    this.buttonTarget.hidden = false
-    if (this.autofillValue && await conditionalMediationAvailable()) this.start(true)
+    this.onRender = () => this.show()
+    document.addEventListener("turbo:render", this.onRender)
+    this.show()
+    if (passkeysSupported() && this.autofillValue && await conditionalMediationAvailable()) this.start(true)
   }
 
   disconnect() {
+    document.removeEventListener("turbo:render", this.onRender)
     this.controller?.abort()
+  }
+
+  show() {
+    if (passkeysSupported()) this.buttonTarget.hidden = false
   }
 
   signIn() {

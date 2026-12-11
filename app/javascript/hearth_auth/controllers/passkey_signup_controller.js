@@ -7,12 +7,30 @@ import { passkeysSupported, createPasskey, postJSON, friendlyError } from "../we
 // passkey, submitting first asks the server to check the profile fields and
 // hand back registration options, then the browser creates the passkey and
 // the form is submitted with it attached.
+// Turbo can morph a fresh page into the one on screen (Hearth apps do, after
+// showing a cached preview). That keeps this element, so connect() doesn't
+// run again, but puts back the server's `hidden` attributes: so what connect
+// shows or hides is applied again after every render.
 export default class extends Controller {
   static targets = ["choice", "passkeyOption", "passwordSection", "password", "passkeySection", "emailSection",
                     "credential", "error", "submit"]
   static values = { optionsUrl: String }
 
   connect() {
+    this.onSubmit = this.submit.bind(this)
+    this.element.addEventListener("submit", this.onSubmit)
+    this.onRender = () => this.setUp()
+    document.addEventListener("turbo:render", this.onRender)
+    this.setUp()
+  }
+
+  disconnect() {
+    this.element.removeEventListener("submit", this.onSubmit)
+    document.removeEventListener("turbo:render", this.onRender)
+  }
+
+  // The choices on offer, and the default one: what the server's HTML can't know.
+  setUp() {
     const passkeys = passkeysSupported()
     if (this.hasPasskeyOptionTarget) this.passkeyOptionTarget.hidden = !passkeys
     // After a failed submit the server keeps the choice; otherwise a passkey.
@@ -22,13 +40,7 @@ export default class extends Controller {
       const shown = this.choiceTarget.querySelectorAll("label:not([hidden])").length
       this.choiceTarget.hidden = shown < 2
     }
-    this.onSubmit = this.submit.bind(this)
-    this.element.addEventListener("submit", this.onSubmit)
     this.render()
-  }
-
-  disconnect() {
-    this.element.removeEventListener("submit", this.onSubmit)
   }
 
   get mode() {

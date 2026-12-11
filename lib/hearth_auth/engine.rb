@@ -21,6 +21,9 @@ module HearthAuth
         # After a reset, sign in with the new password (and two-step, if on).
         config.sign_in_after_reset_password = false
         config.sign_out_via = :delete
+        # Password reset and account notices, in Hearth's words, from the
+        # app's own mailer (its address and layout).
+        config.mailer = "HearthAuth::DeviseMailer"
         config.responder.error_status = :unprocessable_content
         config.responder.redirect_status = :see_other
       end
