@@ -43,7 +43,7 @@ module HearthAuth
           post :options, on: :collection
         end
         resource :two_factor, only: [ :new, :create, :destroy ], controller: "two_factor"
-        resource :recovery_codes, only: :create
+        resource :recovery_codes, only: [ :show, :create ]
       end
     end
 

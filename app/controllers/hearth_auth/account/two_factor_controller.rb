@@ -19,10 +19,9 @@ module HearthAuth
         secret = session[:pending_otp_secret]
         return redirect_to(new_account_two_factor_path) if secret.blank?
 
-        if (@recovery_codes = current_user.enable_two_factor!(secret, params[:code]))
+        if (codes = current_user.enable_two_factor!(secret, params[:code]))
           session.delete(:pending_otp_secret)
-          flash.now[:notice] = I18n.t("hearth_auth.two_factor.turned_on")
-          render "hearth_auth/account/recovery_codes/show"
+          show_recovery_codes codes, notice: I18n.t("hearth_auth.two_factor.turned_on")
         else
           flash.now[:alert] = I18n.t("hearth_auth.two_factor.setup_wrong_code")
           load_setup

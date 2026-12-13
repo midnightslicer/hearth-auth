@@ -12,6 +12,9 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_select ".qr-code"
     secret = css_select(".secret-key").first.text.delete(" ")
     post account_two_factor_path, params: { code: HearthAuth::Totp.code_at(secret, HearthAuth::Totp.time_step) }
+    # Turbo only shows a form's response when it redirects.
+    assert_redirected_to account_recovery_codes_path
+    follow_redirect!
     assert_response :success
     codes = css_select(".recovery-codes code").map(&:text)
     assert_equal HearthAuth.config.recovery_code_count, codes.size
@@ -94,6 +97,23 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert @member.reload.two_factor_enabled?
     delete account_two_factor_path, params: { code: HearthAuth::Totp.code_at(secret, HearthAuth::Totp.time_step + 1) }
     assert_not @member.reload.two_factor_enabled?
+  end
+
+  test "new recovery codes are shown once, after a redirect, and replace the old ones" do
+    secret, old_codes = enable_two_factor
+    sign_in @member
+    get account_recovery_codes_path
+    assert_redirected_to account_root_path
+
+    post account_recovery_codes_path, params: { code: HearthAuth::Totp.code_at(secret, HearthAuth::Totp.time_step + 1) }
+    assert_redirected_to account_recovery_codes_path
+    follow_redirect!
+    new_codes = css_select(".recovery-codes code").map(&:text)
+    assert_equal HearthAuth.config.recovery_code_count, new_codes.size
+    assert_empty new_codes & old_codes
+
+    get account_recovery_codes_path
+    assert_redirected_to account_root_path
   end
 
   test "resetting sign-in security clears two-step and passkeys, and signs out everywhere" do
