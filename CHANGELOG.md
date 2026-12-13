@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.3.3 (2026-12-13)
+
+Turning on two-step verification takes one click and shows the recovery codes.
+
+- Fixed: "Turn on" on the two-step setup page seemed to do nothing on the
+  first click. Two-step was in fact turned on, but the recovery codes page
+  came back as the form's direct response, and Turbo only shows a form's
+  response when it redirects. A second click then went to the account page,
+  so the recovery codes were never shown. "New recovery codes" had the same
+  problem. Both now redirect to `GET /account/recovery_codes`, which shows
+  the codes once (they're kept in the session only until then).
+  Anyone who turned on two-step before this should make new recovery codes
+  from the account page.
+
 ## 0.3.2 (2026-12-11)
 
 The passkey option stays put, passkeys say how they unlock on the device in
