@@ -1,8 +1,9 @@
 # Changelog
 
-## 0.3.3 (2026-12-13)
+## 0.3.3 (2026-12-17)
 
-Turning on two-step verification takes one click and shows the recovery codes.
+Turning on two-step verification takes one click and shows the recovery codes,
+and password managers keep sign-in codes to sign-in.
 
 - Fixed: "Turn on" on the two-step setup page seemed to do nothing on the
   first click. Two-step was in fact turned on, but the recovery codes page
@@ -13,6 +14,11 @@ Turning on two-step verification takes one click and shows the recovery codes.
   the codes once (they're kept in the session only until then).
   Anyone who turned on two-step before this should make new recovery codes
   from the account page.
+- Fixed: password managers offered to fill in the sign-in code on the
+  account page, where the "Current code" field confirms new recovery codes
+  or turning two-step off. That field is now `autocomplete="off"` and
+  carries the opt-outs 1Password, LastPass, Bitwarden and Dashlane look for.
+  The sign-in code field still asks for a `one-time-code`.
 
 ## 0.3.2 (2026-12-11)
 

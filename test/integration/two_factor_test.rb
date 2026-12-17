@@ -116,6 +116,18 @@ class TwoFactorTest < ActionDispatch::IntegrationTest
     assert_redirected_to account_root_path
   end
 
+  test "password managers offer the code when signing in, not on the account page" do
+    enable_two_factor
+    sign_in @member.reload
+    get account_root_path
+    assert_select "#recovery_code_confirm[autocomplete=off][data-1p-ignore][data-lpignore][data-bwignore]"
+    delete destroy_user_session_path
+
+    password_step
+    follow_redirect!
+    assert_select "input[name=code][autocomplete=one-time-code]"
+  end
+
   test "resetting sign-in security clears two-step and passkeys, and signs out everywhere" do
     enable_two_factor
     sign_in @member

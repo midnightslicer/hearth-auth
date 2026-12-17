@@ -10,7 +10,11 @@
       <%= form_with url: account_recovery_codes_path, method: :post do |f| %>
         <div class="form-field">
           <%= f.label :code, "Current code", for: "recovery_code_confirm" %>
-          <%= f.text_field :code, id: "recovery_code_confirm", autocomplete: "one-time-code", inputmode: "numeric", required: true, class: "code-input" %>
+          <%# Not a sign-in, so password managers shouldn't offer the code here:
+              autocomplete off, plus the opt-outs 1Password, LastPass,
+              Bitwarden and Dashlane each look for. %>
+          <%= f.text_field :code, id: "recovery_code_confirm", autocomplete: "off", inputmode: "numeric", required: true, class: "code-input",
+                                  data: { "1p-ignore": true, lpignore: "true", bwignore: true, form_type: "other" } %>
           <small>Enter a code from your app to get new recovery codes (the old ones stop working) or to turn this off.</small>
         </div>
         <div class="form-actions">
