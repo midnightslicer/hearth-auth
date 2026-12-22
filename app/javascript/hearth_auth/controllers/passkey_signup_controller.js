@@ -1,19 +1,21 @@
 import { Controller } from "@hotwired/stimulus"
-import { passkeysSupported, createPasskey, postJSON, friendlyError } from "../webauthn"
+import { passkeysSupported, createPasskey, postJSON, friendlyError, signalUnknownCredential } from "../webauthn"
 
 // Sign-up forms (setup wizard, invitation links). The form asks how the new
 // account will sign in: a passkey (the default where passkeys work), a link
 // emailed each time (where the server offers it) or a password. For a
 // passkey, submitting first asks the server to check the profile fields and
 // hand back registration options, then the browser creates the passkey and
-// the form is submitted with it attached.
+// the form is submitted with it attached. If the server then refuses it,
+// the form comes back with an `orphan` target naming that passkey, and the
+// browser is told to forget it (the Signal API), as no account has it.
 // Turbo can morph a fresh page into the one on screen (Hearth apps do, after
 // showing a cached preview). That keeps this element, so connect() doesn't
 // run again, but puts back the server's `hidden` attributes: so what connect
 // shows or hides is applied again after every render.
 export default class extends Controller {
   static targets = ["choice", "passkeyOption", "passwordSection", "password", "passkeySection", "emailSection",
-                    "credential", "error", "submit"]
+                    "credential", "error", "submit", "orphan"]
   static values = { optionsUrl: String }
 
   connect() {
@@ -22,6 +24,7 @@ export default class extends Controller {
     this.onRender = () => this.setUp()
     document.addEventListener("turbo:render", this.onRender)
     this.setUp()
+    this.forgetOrphan()
   }
 
   disconnect() {
@@ -41,6 +44,12 @@ export default class extends Controller {
       this.choiceTarget.hidden = shown < 2
     }
     this.render()
+  }
+
+  forgetOrphan() {
+    if (!this.hasOrphanTarget) return
+    const { rpId, credentialId } = this.orphanTarget.dataset
+    signalUnknownCredential(rpId, credentialId)
   }
 
   get mode() {

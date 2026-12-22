@@ -8,6 +8,13 @@
 module HearthAuth::WebAuthn
   class Error < StandardError; end
 
+  # The RP ID passkeys belong to: the host the person is actually on, which
+  # is also what their browser binds the passkey to. The one source for both
+  # the ceremonies and pages that tell the browser about passkeys.
+  def self.rp_id(request)
+    request.host
+  end
+
   module Base64Url
     module_function
 

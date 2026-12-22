@@ -14,7 +14,11 @@ What you get:
   (its own page).
 - **Password sign-in** on Devise, rate limited, with "Keep me signed in on this device".
 - **Passkeys**: sign in with one tap, add and rename them on the account
-  page, sign up with one instead of a password.
+  page, sign up with one instead of a password. The password and emailed-link
+  pages also offer saved passkeys in the email field's autofill. Where the
+  browser has the Signal API (Chrome, Safari), the password manager is kept in
+  step with the account: removed passkeys stop being offered, and it shows
+  the current email and name.
   The server half is our own, on OpenSSL; there's no WebAuthn gem.
 - **Sign in with email**: "Email me a sign-in link" sends a link that signs
   in with one tap, plus a six-digit code for when the email is read on a

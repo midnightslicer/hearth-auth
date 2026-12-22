@@ -16,6 +16,15 @@ class SignInPageTest < ActionDispatch::IntegrationTest
     assert_select "button[data-passkey-login-target=button][hidden]"
   end
 
+  test "the password and emailed-link pages offer saved passkeys in the email field's autofill" do
+    [ user_password_sign_in_path, new_user_email_sign_in_path ].each do |path|
+      get path
+      assert_select "[data-controller=passkey-login][data-passkey-login-autofill-value=true]" do
+        assert_select "input[type=email][autocomplete='username webauthn'][autofocus][spellcheck=false][aria-describedby]"
+      end
+    end
+  end
+
   test "the password page signs in" do
     get user_password_sign_in_path
     assert_response :success

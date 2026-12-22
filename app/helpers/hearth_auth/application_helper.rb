@@ -17,6 +17,27 @@ module HearthAuth
                   data: { controller: "passkey-hint", passkey_hint_texts_value: texts.to_json })
     end
 
+    # The RP ID passkeys here belong to, for pages that tell the browser
+    # about them (the Signal API): always the server's, never the page's guess.
+    def hearth_auth_passkey_rp_id
+      HearthAuth::WebAuthn.rp_id(request)
+    end
+
+    # On a sign-up form shown again after a passkey was sent: that passkey's
+    # id, as the server refused it. Nil otherwise, or if it isn't a credential
+    # id at all.
+    def hearth_auth_signup_orphan_passkey_id
+      value = params[:passkey_credential]
+      credential =
+        if value.is_a?(String) && value.present? then JSON.parse(value)
+        elsif value.respond_to?(:to_unsafe_h) then value.to_unsafe_h
+        end
+      id = credential["id"] if credential.is_a?(Hash)
+      id if id.is_a?(String) && id.match?(/\A[A-Za-z0-9_-]+\z/) && id.length % 4 != 1
+    rescue JSON::ParserError
+      nil
+    end
+
     def hearth_auth_app_name
       HearthAuth.app_name
     end

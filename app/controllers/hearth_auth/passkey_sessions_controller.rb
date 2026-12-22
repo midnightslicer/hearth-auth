@@ -5,6 +5,9 @@ module HearthAuth
   # and the signature it returns is checked against the stored public key.
   # A passkey already combines the device with a PIN or biometric, so it
   # doesn't also ask for an authenticator code.
+  #
+  # A passkey no account has (it was removed) is a 404, not a 422: the
+  # browser then tells the password manager to forget it (the Signal API).
   class PasskeySessionsController < HearthAuth.config.parent_controller.constantize
     include PasskeyCeremony
 
@@ -19,7 +22,7 @@ module HearthAuth
       state = finish_ceremony(:passkey_login)
       credential = credential_param
       passkey = Passkey.includes(:user).find_by(external_id: credential["id"].to_s)
-      raise WebAuthn::Error, "unknown passkey" unless passkey
+      return unknown_passkey unless passkey
 
       user = passkey.user
       handle = credential.dig("response", "userHandle")
@@ -38,6 +41,13 @@ module HearthAuth
     rescue WebAuthn::Error => error
       Rails.logger.info("Passkey sign-in refused: #{error.message}")
       render_json_error(I18n.t("hearth_auth.passkeys.sign_in_failed"))
+    end
+
+    private
+
+    def unknown_passkey
+      Rails.logger.info("Passkey sign-in refused: unknown passkey")
+      render_json_error(I18n.t("hearth_auth.passkeys.sign_in_failed"), status: :not_found)
     end
   end
 end

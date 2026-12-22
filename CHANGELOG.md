@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+Passkeys follow the browsers' current guidance: offered in autofill, and kept
+in step with the password manager.
+
+- New: the password and emailed-link sign-in pages offer saved passkeys in
+  the email field's autofill (`autocomplete="username webauthn"`). Turning
+  down the passkey button's prompt leaves them in the autofill.
+- New: the password manager is kept in step with the account, where the
+  browser has the Signal API (Chrome, Safari). The account page tells it
+  which passkeys the account still has, so one removed there (or by a reset
+  of sign-in security) stops being offered, and the account's current email
+  and name. A passkey the server refuses as it's added, or on a sign-up form
+  that's turned down, is forgotten straight away.
+- Changed: signing in with a passkey the account no longer has answers
+  `404` instead of `422` (same message), so the browser can forget it.
+- Changed: the browser side asks `PublicKeyCredential.getClientCapabilities()`
+  what it can do, and lets the browser read and write the WebAuthn JSON
+  itself (`parseCreationOptionsFromJSON`, `parseRequestOptionsFromJSON`,
+  `toJSON()`). Older browsers keep the earlier checks and converters, so
+  nothing new needs installing.
+
 ## 0.3.3 (2026-12-17)
 
 Turning on two-step verification takes one click and shows the recovery codes,

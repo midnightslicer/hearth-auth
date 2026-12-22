@@ -14,7 +14,7 @@ module HearthAuth
     # The relying party is whatever origin the person is actually on, which
     # is also what their browser will bind the passkey to.
     def relying_party
-      WebAuthn::RelyingParty.new(id: request.host, origin: request.base_url, name: HearthAuth.app_name)
+      WebAuthn::RelyingParty.new(id: WebAuthn.rp_id(request), origin: request.base_url, name: HearthAuth.app_name)
     end
 
     def start_ceremony(key, **data)

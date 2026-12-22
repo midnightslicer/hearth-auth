@@ -94,6 +94,46 @@ class PasskeyTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_user_session_path
   end
 
+  test "a removed passkey is a 404, so the browser can forget it" do
+    sign_in @member
+    authenticator = register_passkey
+    @member.passkeys.sole.destroy
+    delete destroy_user_session_path
+
+    post user_passkey_options_path, as: :json
+    authenticator.user_handle = HearthAuth::WebAuthn::Base64Url.decode(@member.reload.webauthn_id)
+    post user_passkey_session_path, params: { credential: authenticator.get(challenge: response.parsed_body["challenge"]) }, as: :json
+    assert_response :not_found
+    assert_equal I18n.t("hearth_auth.passkeys.sign_in_failed"), response.parsed_body["error"]
+
+    get root_path
+    assert_redirected_to new_user_session_path
+  end
+
+  test "the account page tells the password manager which passkeys the account has, and who it is" do
+    sign_in @member
+    get account_root_path
+    # No passkey yet: nothing to tell.
+    assert_select "[data-controller=passkey-register]:not([data-passkey-register-user-id-value])"
+
+    authenticator = register_passkey
+    get account_root_path
+    @member.reload
+    assert_select "[data-controller=passkey-register]" do |(section)|
+      assert_equal "www.example.com", section["data-passkey-register-rp-id-value"]
+      assert_equal @member.webauthn_id, section["data-passkey-register-user-id-value"]
+      assert_equal [ authenticator.encoded_id ], JSON.parse(section["data-passkey-register-credential-ids-value"])
+      assert_equal @member.email, section["data-passkey-register-user-name-value"]
+    end
+
+    # Removed (here, by a reset of sign-in security): the list goes empty, so
+    # the password manager drops it.
+    @member.reset_sign_in_security!
+    sign_in @member.reload
+    get account_root_path
+    assert_select "[data-passkey-register-credential-ids-value='[]'][data-passkey-register-user-id-value='#{@member.webauthn_id}']"
+  end
+
   test "a passkey made for another site is refused" do
     sign_in @member
     post options_account_passkeys_path, as: :json

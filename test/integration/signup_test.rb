@@ -108,6 +108,14 @@ class SignupTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_content
     assert_not User.exists?(email: "sam@example.com")
     assert_not @invitation.reload.accepted?
+    # No account has that passkey, so the browser is told to forget it.
+    assert_select "[data-passkey-signup-target=orphan][data-credential-id='#{credential["id"]}'][data-rp-id='www.example.com']"
+  end
+
+  test "a sign-up form not refusing a passkey names none to forget" do
+    post join_invitation_path(@token), params: { user: { display_name: "Sam", password: "short" } }
+    assert_response :unprocessable_content
+    assert_select "[data-passkey-signup-target=orphan]", false
   end
 
   test "an invitation works once" do
