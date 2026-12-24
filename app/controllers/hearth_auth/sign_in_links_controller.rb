@@ -7,6 +7,7 @@ module HearthAuth
   # person ever saw it.
   class SignInLinksController < HearthAuth.config.parent_controller.constantize
     include FinishesSignIn
+    include NeverStored
 
     rate_limit to: 20, within: 10.minutes, only: :create, with: -> {
       redirect_to new_user_session_path, alert: I18n.t("hearth_auth.rate_limited.default")
@@ -23,8 +24,12 @@ module HearthAuth
         return redirect_to new_user_session_path, alert: I18n.t("hearth_auth.sign_in_links.expired")
       end
 
-      # A shared computer, still signed in as someone else.
-      sign_out(:user) if user_signed_in? && current_user != user
+      # A shared computer, still signed in as someone else: nothing of theirs
+      # stays, in the session or in what the browser kept.
+      if user_signed_in? && current_user != user
+        sign_out
+        response.headers["Clear-Site-Data"] = '"cache"'
+      end
       session.delete(:email_sign_in)
       finish_sign_in(user, remember: remember_me_param(params[:remember_me]),
                            notice: I18n.t("hearth_auth.email_sign_in.signed_in"))

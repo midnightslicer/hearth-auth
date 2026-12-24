@@ -18,7 +18,13 @@ module HearthAuth
 
     private
 
+    # Someone signed in is an account, so there's nothing to count: one query
+    # fewer on every page they open. warden.user only reads the session; unlike
+    # current_user it can't sign anyone in, which matters before the two-step
+    # check (see SessionsController).
     def require_setup
+      return if warden.user(:user)
+
       redirect_to setup_path if SetupCode.pending?
     rescue ActiveRecord::NoDatabaseError, ActiveRecord::ConnectionNotEstablished, ActiveRecord::StatementInvalid
       redirect_to setup_path

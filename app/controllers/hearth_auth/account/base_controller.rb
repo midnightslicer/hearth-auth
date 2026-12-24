@@ -5,10 +5,17 @@ module HearthAuth
     # own Account::BaseController shares its filters and `load_account_page`.
     class BaseController < HearthAuth.config.account_parent_controller.constantize
       include PasskeyCeremony
+      include NeverStored
+      include LimitsByVisitor
 
       before_action :authenticate_user!
 
       private
+
+      # Signed in, so it's the account that counts, wherever it's used from.
+      def rate_limit_key
+        "account-#{current_user.id}"
+      end
 
       # Hands fresh recovery codes to RecoveryCodesController#show through the
       # (encrypted) session. Rendering them straight from the POST would leave

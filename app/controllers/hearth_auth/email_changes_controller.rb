@@ -5,6 +5,8 @@ module HearthAuth
   # in: it may be opened on another device, and the link itself is the
   # proof (signed, and only sent to the new address by its account).
   class EmailChangesController < HearthAuth.config.parent_controller.constantize
+    include NeverStored
+
     rate_limit to: 20, within: 10.minutes, only: :create, with: -> {
       redirect_to root_path, alert: I18n.t("hearth_auth.rate_limited.default")
     }

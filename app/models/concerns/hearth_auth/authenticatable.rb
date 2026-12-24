@@ -122,13 +122,20 @@ module HearthAuth
 
     # A link for the new address to confirm an email change. Signed, not
     # stored: it carries the account, the new address and what must still be
-    # true when it's opened (the same old address and sessions), so changing
-    # email again or "sign out everywhere" makes it stop working.
+    # true when it's opened (the same old address, password and sessions), so
+    # changing email again, a new password or "sign out everywhere" makes it
+    # stop working.
     def email_change_token(new_email)
       HearthAuth.email_change_verifier.generate(
-        [ id, new_email, email, session_token.to_s ],
+        [ id, new_email, email, session_digest ],
         purpose: :email_change, expires_in: HearthAuth.config.email_change_ttl
       )
+    end
+
+    # Stands for what keeps this account's sessions going (its password and
+    # session_token), without giving any of it away.
+    def session_digest
+      OpenSSL::HMAC.hexdigest("SHA256", Rails.application.secret_key_base, "session:#{authenticatable_salt}")
     end
 
     # Changes the email now (the old address is told, if email works).
@@ -145,7 +152,7 @@ module HearthAuth
       def find_by_email_change_token(token)
         id, new_email, old_email, session = HearthAuth.email_change_verifier.verified(token.to_s, purpose: :email_change)
         user = find_by(id: id) if id
-        return unless user && user.email == old_email && user.session_token.to_s == session
+        return unless user && user.email == old_email && user.session_digest == session
 
         [ user, new_email ]
       end
@@ -158,6 +165,15 @@ module HearthAuth
       # have, so session_token is added: changing either ends every session.
       def authenticatable_salt
         "#{super}#{session_token}"
+      end
+
+      # An account without a password takes as long to say no as one with, so
+      # the sign-in form doesn't tell which addresses have an account.
+      def valid_password?(password)
+        return super if password_set?
+
+        Devise::Encryptor.digest(self.class, password.to_s)
+        false
       end
 
       protected
@@ -189,11 +205,13 @@ module HearthAuth
 
     def consume_recovery_code!(code)
       digest = recovery_digest(code)
-      remaining = Array(otp_recovery_codes)
-      return false unless remaining.any? { |stored| ActiveSupport::SecurityUtils.secure_compare(stored, digest) }
+      # Locked, and read again, so two requests can't both spend the same code.
+      with_lock do
+        remaining = Array(otp_recovery_codes)
+        next false unless remaining.any? { |stored| ActiveSupport::SecurityUtils.secure_compare(stored, digest) }
 
-      update!(otp_recovery_codes: remaining - [ digest ])
-      true
+        update!(otp_recovery_codes: remaining - [ digest ])
+      end
     end
 
     def new_recovery_codes

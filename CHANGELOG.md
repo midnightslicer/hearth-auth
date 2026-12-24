@@ -1,9 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.4.0 (2026-12-23)
 
-Passkeys follow the browsers' current guidance: offered in autofill, and kept
-in step with the password manager.
+A security sweep of sign-in, and less for pages to do and load. Passkeys follow the
+browsers' current guidance: offered in autofill, and kept in step with the
+password manager.
 
 - New: the password and emailed-link sign-in pages offer saved passkeys in
   the email field's autofill (`autocomplete="username webauthn"`). Turning
@@ -21,6 +22,31 @@ in step with the password manager.
   itself (`parseCreationOptionsFromJSON`, `parseRequestOptionsFromJSON`,
   `toJSON()`). Older browsers keep the earlier checks and converters, so
   nothing new needs installing.
+- Changed: every page with a token, code, secret or recovery code, and all of
+  the gem's account pages, is sent `no-store`, so neither the browser nor
+  anything between keeps a copy. The two-step setup and recovery code pages
+  also stay out of Turbo's page cache, through the layout's `yield :head`.
+- Changed: `require_setup` no longer asks whether there are any accounts when
+  somebody is signed in: one database query fewer on every signed-in page.
+- Changed: signing out sends `Clear-Site-Data: "cache"`, so photos and pages
+  the browser kept go with it. An app that sent it itself can stop.
+- Security: a new password cancels an email change that's waiting to be
+  confirmed. Someone who had got into an account could ask for one, and still
+  finish it after being shut out. Links already sent stop working once.
+- Security: a session that began setting up two-step verification can't
+  replace the authenticator that has been turned on since.
+- Security: the sign-in forms no longer give away which addresses have an
+  account, through the size of the session cookie (emailed links) or how long
+  a wrong password takes (accounts with two-step on, or without a password).
+- Security: rate limits on passwords, codes and emails count an IPv6 network
+  (/64), not each address in it, and on the account page they count the account.
+- Security: a recovery code can't be used by two requests at the same moment.
+- Security: `Clear-Site-Data` is also sent when the session had already ended,
+  and when a sign-in link takes over from someone else, whose session is
+  emptied too.
+- New: `registerHearthAuthOnDemand` (`hearth_auth/on_demand`) fetches the
+  passkey controllers only on pages that have one. `registerHearthAuth` is
+  unchanged. See "JavaScript" in the README.
 
 ## 0.3.3 (2026-12-17)
 

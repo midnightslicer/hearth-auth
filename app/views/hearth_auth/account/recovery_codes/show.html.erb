@@ -1,4 +1,6 @@
 <% content_for :title, "Recovery codes" %>
+<%# Out of Turbo's page cache too, which would show it again on Back. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <h1>Save your recovery codes</h1>
 <p class="page-intro">
   If you lose your phone, each of these codes gets you in once instead of an authenticator code.

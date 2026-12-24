@@ -12,6 +12,7 @@ module HearthAuth
   # hearth_auth_routes at it with `controllers: { invitations: "invitations" }`.
   class InvitationsController < HearthAuth.config.parent_controller.constantize
     include Signup
+    include NeverStored
 
     before_action :set_invitation
     before_action :require_signed_out, only: [ :passkey_options, :join ]

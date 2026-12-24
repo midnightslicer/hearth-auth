@@ -9,6 +9,8 @@ module HearthAuth
   # for them; the link works anywhere.
   class EmailSignInsController < HearthAuth.config.parent_controller.constantize
     include FinishesSignIn
+    include NeverStored
+    include LimitsByVisitor
 
     before_action :require_email_sign_in
     before_action :redirect_if_signed_in, only: [ :new, :show ]
@@ -37,9 +39,11 @@ module HearthAuth
       if user&.active_for_authentication? && SignInLink.can_email?(user)
         link = SignInLink.issue!(user, expires_in: HearthAuth.config.email_sign_in_ttl, with_code: true)
         SignInMailer.sign_in_link(user, link.token, link.code).deliver_later
-        # Codes from the last few emails all work, in case more than one arrives.
-        link_ids = (link_ids + [ link.id ]).last(SignInLink::LIVE_EMAILED_LIMIT)
       end
+      # Codes from the last few emails all work, in case more than one arrives.
+      # An address without an account gets an id too, 0, and every id is as
+      # long as the next: the session cookie's length would tell them apart.
+      link_ids = (link_ids + [ format("%012d", link&.id || 0) ]).last(SignInLink::LIVE_EMAILED_LIMIT)
 
       session[:email_sign_in] = { "email" => @email, "link_ids" => link_ids, "at" => Time.current.to_i }
       redirect_to user_email_sign_in_path, status: :see_other

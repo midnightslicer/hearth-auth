@@ -1,4 +1,6 @@
 <% content_for :title, "Two-step verification" %>
+<%# Out of Turbo's page cache too, which would show it again on Back. %>
+<% content_for :head, tag.meta(name: "turbo-cache-control", content: "no-cache") %>
 <h1>Turn on two-step verification</h1>
 
 <div class="form-card two-factor-setup">

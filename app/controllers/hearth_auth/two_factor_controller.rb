@@ -2,6 +2,8 @@ module HearthAuth
   # Second sign-in step for accounts with an authenticator app: accepts the
   # current six-digit code or one of the account's recovery codes.
   class TwoFactorController < HearthAuth.config.parent_controller.constantize
+    include NeverStored
+
     PENDING_TTL = 10.minutes
 
     before_action :load_pending_user

@@ -7,6 +7,7 @@ module HearthAuth
   # the code is accepted.
   class SessionsController < Devise::SessionsController
     include FinishesSignIn
+    include LimitsByVisitor
 
     prepend_before_action :require_no_authentication, only: :password
 
@@ -22,6 +23,13 @@ module HearthAuth
       redirect_to user_password_sign_in_path, alert: I18n.t("hearth_auth.rate_limited.sign_in")
     }
 
+    # Signing out empties what this browser kept of the app, such as photos
+    # an app lets it keep for good, and pages the Back button could show. Only
+    # the cache: "storage" would take the service worker and push with it.
+    # Before Devise's filters, one of which answers by itself when the session
+    # had already ended (signed out everywhere, say): the photos are still here.
+    prepend_before_action(only: :destroy) { response.headers["Clear-Site-Data"] = '"cache"' }
+
     # The password form (Devise's own #new, on its own page).
     def password
       self.resource = resource_class.new(sign_in_params)
@@ -30,14 +38,21 @@ module HearthAuth
 
     def create
       user = ::User.find_for_authentication(email: sign_in_params[:email].to_s)
-      if user&.two_factor_enabled? && user.valid_password?(sign_in_params[:password].to_s) && user.active_for_authentication?
-        continue_to_two_factor(user, remember: remember_me_param(sign_in_params[:remember_me]))
-      else
-        super
-      end
+      return super unless user&.two_factor_enabled? && sign_in_params[:password].present?
+      return refuse_password unless user.valid_password?(sign_in_params[:password].to_s)
+      return super unless user.active_for_authentication?
+
+      continue_to_two_factor(user, remember: remember_me_param(sign_in_params[:remember_me]))
     end
 
     private
+
+    # What Devise does with a wrong password, without checking it again: the
+    # second check would take long enough to tell that the account exists.
+    def refuse_password
+      request.env["devise.allow_params_authentication"] = false
+      throw :warden, auth_options.merge(message: :invalid)
+    end
 
     # A wrong password shows the password form again (with the email kept),
     # not the sign-in options.

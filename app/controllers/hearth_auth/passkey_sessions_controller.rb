@@ -10,6 +10,7 @@ module HearthAuth
   # browser then tells the password manager to forget it (the Signal API).
   class PasskeySessionsController < HearthAuth.config.parent_controller.constantize
     include PasskeyCeremony
+    include NeverStored
 
     rate_limit to: 30, within: 1.minute, with: -> { rate_limited_json }
 
@@ -25,7 +26,10 @@ module HearthAuth
       return unknown_passkey unless passkey
 
       user = passkey.user
-      handle = credential.dig("response", "userHandle")
+      response = credential["response"]
+      raise WebAuthn::Error, "malformed passkey response" unless response.is_a?(Hash)
+
+      handle = response["userHandle"]
       raise WebAuthn::Error, "user handle mismatch" if handle.present? && handle != user.webauthn_id
 
       count = relying_party.verify_authentication(

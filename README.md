@@ -258,6 +258,26 @@ The `$PWD/node_modules` part lets the gem's files find your app's
 Bundler, the JavaScript is always the version in `Gemfile.lock`, and there's
 no npm package to keep in step.
 
+They're about 9 KB (3 KB gzipped), and only the sign-in, sign-up and account
+pages use them. To have those pages fetch them and the rest go without, have
+esbuild split the bundle by adding this to the build command
+
+```
+--splitting --chunk-names=[name]-[hash].digested
+```
+
+(`.digested` tells Propshaft the name already carries its digest), and register
+them this way instead:
+
+```js
+import { registerHearthAuthOnDemand } from "hearth_auth/on_demand"
+registerHearthAuthOnDemand(application)
+```
+
+Without `--splitting` it works the same but saves nothing. If your app already
+fetches controllers in groups of its own, call `registerHearthAuth` in one of
+those and leave this out.
+
 ### 8. First-run setup
 
 `hearth_auth_routes` draws `/setup`: one page that makes the first (admin)

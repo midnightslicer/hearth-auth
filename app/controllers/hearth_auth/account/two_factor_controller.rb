@@ -6,9 +6,11 @@ module HearthAuth
         redirect_to account_root_path, alert: I18n.t("hearth_auth.rate_limited.default")
       }
 
-      def new
-        return redirect_to(account_root_path, notice: I18n.t("hearth_auth.two_factor.already_on")) if current_user.two_factor_enabled?
+      # Turned on since this browser opened the page: a new secret needs the
+      # old one turned off, with a code, first.
+      before_action :require_two_factor_off, only: [ :new, :create ]
 
+      def new
         # Kept in the (encrypted) session until confirmed, so reloading the
         # page doesn't invalidate a code someone already scanned.
         session[:pending_otp_secret] ||= Totp.random_secret
@@ -39,6 +41,10 @@ module HearthAuth
       end
 
       private
+
+      def require_two_factor_off
+        redirect_to account_root_path, notice: I18n.t("hearth_auth.two_factor.already_on") if current_user.two_factor_enabled?
+      end
 
       def load_setup
         @secret = session[:pending_otp_secret]

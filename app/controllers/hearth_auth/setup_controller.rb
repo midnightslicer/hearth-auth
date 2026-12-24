@@ -13,6 +13,7 @@ module HearthAuth
   # Point hearth_auth_routes at it with `controllers: { setup: "setup" }`.
   class SetupController < HearthAuth.config.parent_controller.constantize
     include Signup
+    include NeverStored
 
     skip_before_action :require_setup, raise: false
     before_action :require_no_users!
